@@ -18,7 +18,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { X, Save, Search, Plus, Image as ImageIcon, Video, Link as LinkIcon, Trash2 } from 'lucide-react';
-import { useBoardStore, type Attachment, type PedagogicalStatus, type Pictogram } from '../store/boardStore';
+import { useBoardStore, useStore, type Attachment, type PedagogicalStatus, type Pictogram } from '../store/boardStore';
 import { sanitizeURL } from '../utils/security';
 import { getTaskColorLabel, TASK_COLOR_OPTIONS } from '../utils/taskColorSemantics';
 
@@ -50,7 +50,15 @@ const MODAL_TABS: Array<{ key: ModalTab; label: string }> = [
 
 export default function TaskModal({ taskId, onClose, readOnly = false }: TaskModalProps) {
     const { tasks, updateTask, deleteTask } = useBoardStore();
+    const { boards, activeBoardId } = useStore();
     const task = tasks.find(t => t.id === taskId);
+    // En un tablero de aula (personal) los campos de gestión de proyecto
+    // (responsable, esfuerzo, dependencias) solo añaden ruido: se ocultan.
+    // Las fechas sí se conservan porque alimentan la vista Hoy y la agenda.
+    const activeBoard = boards.find(b => b.id === activeBoardId);
+    const isClassroomBoard = !activeBoard?.teamId
+        && !activeBoard?.organizationId
+        && (activeBoard?.contextType ?? 'personal') === 'personal';
     const [activeTab, setActiveTab] = useState<ModalTab>('basico');
 
     const [title, setTitle] = useState(task?.title ?? '');
@@ -390,19 +398,24 @@ export default function TaskModal({ taskId, onClose, readOnly = false }: TaskMod
                                 <input type="date" value={dueDate} onChange={e => setDueDate(e.target.value)} disabled={readOnly}
                                     className="w-full bg-lme-surface border border-line rounded-xl px-4 py-3 text-ink focus:outline-none focus:border-sky disabled:cursor-not-allowed disabled:opacity-50" />
                             </div>
-                            <div className="space-y-2">
-                                <label className="text-sm font-semibold uppercase text-sub">Responsable</label>
-                                <input value={ownerLabel} onChange={e => setOwnerLabel(e.target.value)} disabled={readOnly}
-                                    className="w-full bg-lme-surface border border-line rounded-xl px-4 py-3 text-ink focus:outline-none focus:border-sky disabled:cursor-not-allowed disabled:opacity-50"
-                                    placeholder="Ana, Coordinación, PT…" />
-                            </div>
-                            <div className="space-y-2">
-                                <label className="text-sm font-semibold uppercase text-sub">Esfuerzo (puntos)</label>
-                                <input type="number" min="0" value={effortPoints} onChange={e => setEffortPoints(e.target.value)} disabled={readOnly}
-                                    className="w-full bg-lme-surface border border-line rounded-xl px-4 py-3 text-ink focus:outline-none focus:border-sky disabled:cursor-not-allowed disabled:opacity-50"
-                                    placeholder="Puntos o carga estimada" />
-                            </div>
+                            {!isClassroomBoard && (
+                                <>
+                                    <div className="space-y-2">
+                                        <label className="text-sm font-semibold uppercase text-sub">Responsable</label>
+                                        <input value={ownerLabel} onChange={e => setOwnerLabel(e.target.value)} disabled={readOnly}
+                                            className="w-full bg-lme-surface border border-line rounded-xl px-4 py-3 text-ink focus:outline-none focus:border-sky disabled:cursor-not-allowed disabled:opacity-50"
+                                            placeholder="Ana, Coordinación, PT…" />
+                                    </div>
+                                    <div className="space-y-2">
+                                        <label className="text-sm font-semibold uppercase text-sub">Esfuerzo (puntos)</label>
+                                        <input type="number" min="0" value={effortPoints} onChange={e => setEffortPoints(e.target.value)} disabled={readOnly}
+                                            className="w-full bg-lme-surface border border-line rounded-xl px-4 py-3 text-ink focus:outline-none focus:border-sky disabled:cursor-not-allowed disabled:opacity-50"
+                                            placeholder="Puntos o carga estimada" />
+                                    </div>
+                                </>
+                            )}
                         </div>
+                        {!isClassroomBoard && (
                         <div className="space-y-3">
                             <div>
                                 <label className="text-sm font-semibold uppercase text-sub">Dependencias</label>
@@ -424,6 +437,7 @@ export default function TaskModal({ taskId, onClose, readOnly = false }: TaskMod
                                 })}
                             </div>
                         </div>
+                        )}
                     </div>{/* ── FIN TAB PLANIFICACIÓN ── */}
 
                     {/* ── TAB: PICTOGRAMAS ── */}

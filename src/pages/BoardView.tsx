@@ -20,17 +20,16 @@ import { useMemo, useEffect, useState, useRef } from 'react';
 import { useBoardViewState } from '../hooks/useBoardViewState';
 import { useShareBoard } from '../hooks/useShareBoard';
 import { useBoardInsights } from '../hooks/useBoardInsights';
-import { Plus, User, Play, Download, Share2, Sparkles, LogOut, Layers3, FileDown, Database, CalendarDays, CalendarRange, UserRoundPlus, FileText, Network, Building2, AlertCircle, GraduationCap } from 'lucide-react';
-import { useBoardStore, useStore } from '../store/boardStore';
+import { Plus, Play, Download, Share2, Sparkles, Layers3, FileDown, UserRoundPlus, FileText } from 'lucide-react';
+import { useBoardStore, useStore, type BoardMeta } from '../store/boardStore';
+import { BoardMetaChip } from '../components/BoardMetaChip';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import TaskModal from '../components/TaskModal';
 import AIWizardModal from '../components/AIWizardModal';
 import { dragCarriesFiles, pickSessionFile, readSessionFile, SessionFileError } from '../utils/sessionFile';
-import { BoardSwitcherButton } from '../components/BoardSwitcherButton';
 import { EditableBoardTitle } from '../components/EditableBoardTitle';
 import { TextActionDialog } from '../components/TextActionDialog';
 import { ConfirmDialog } from '../components/ConfirmDialog';
-import { HeaderOverflowMenu } from '../components/HeaderOverflowMenu';
 import { DndContext, DragOverlay, useSensor, useSensors, PointerSensor, KeyboardSensor, type DragStartEvent, type DragOverEvent, defaultDropAnimationSideEffects, type DropAnimation } from '@dnd-kit/core';
 import { sortableKeyboardCoordinates } from '@dnd-kit/sortable';
 import { createPortal } from 'react-dom';
@@ -38,9 +37,8 @@ import { BoardColumn } from '../components/BoardColumn';
 import { TaskCard } from '../components/TaskCard';
 import { BoardToolbar } from '../components/BoardToolbar';
 import { useConfetti } from '../hooks/useConfetti';
-import { AccessibilityControls } from '../components/AccessibilityControls';
 import { BoardTemplateDialog } from '../components/BoardTemplateDialog';
-import { StorageControlCenter } from '../components/StorageControlCenter';
+import { AppHeader } from '../components/AppHeader';
 import { WorkspaceContextBar } from '../components/WorkspaceContextBar';
 import { CreateBoardDialog } from '../components/CreateBoardDialog';
 import { LearnerReviewDialog } from '../components/LearnerReviewDialog';
@@ -53,7 +51,7 @@ import { ProWorkspaceGate, ClassroomTemplatePicker, EmptyWorkspaceNotice } from 
 import { downloadBoardReportHtml } from '../utils/boardReports';
 import type { SupportedBoardType } from '../utils/boardPresets';
 import { getWorkspaceModeFromPath, getWorkspaceSubPath, matchesWorkspaceContext } from '../utils/workspaceRoutes';
-import { logoutProUser } from '../services/pasosApi';
+import { useLogout } from '../hooks/useLogout';
 import { logAppEvent } from '../services/appTelemetry';
 
 function BoardView() {
@@ -65,15 +63,14 @@ function BoardView() {
         currentUser,
         currentOrganizationId,
         currentTeamId,
-        logout,
         updateBoardTitle,
+        updateBoardMeta,
         deletedTasks,
         restoreDeletedTask,
         selectedTaskIds,
         toggleTaskSelection,
         clearTaskSelection,
         setSelectedTaskIds,
-        lastProSyncError,
         createBoard,
         setActiveBoard,
     } = useStore();
@@ -84,7 +81,6 @@ function BoardView() {
         editingTask, setEditingTask,
         activeDragTask, setActiveDragTask,
         targetColumnId, setTargetColumnId,
-        showUserMenu, setShowUserMenu,
         showTrash, setShowTrash,
         showUndo, setShowUndo,
         activeSidePanel, setActiveSidePanel,
@@ -98,7 +94,6 @@ function BoardView() {
         createBoardPreset, setCreateBoardPreset,
         showAIWizard, setShowAIWizard,
         showTemplateLibrary, setShowTemplateLibrary,
-        showStorageCenter, setShowStorageCenter,
         showAssignmentsDialog, setShowAssignmentsDialog,
         showDocumentsPanel, setShowDocumentsPanel,
     } = useBoardViewState();
@@ -176,15 +171,24 @@ function BoardView() {
     const {
         showShareModal, setShowShareModal,
         shareCode,
-        codeCopied,
+        copied: shareCopied,
         isSharing,
         shareError,
-        shareSource,
         shareExpiresAt,
-        existingShare,
+        requiresPro: shareRequiresPro,
         handleShare,
-        handleCopyCode,
+        handleRegenerate,
+        handleCopy: handleShareCopy,
     } = useShareBoard({ currentBoard, activeBoardId, isProUser });
+
+    // `?crear=…` ya abrió el diálogo correspondiente al montar: se limpia la URL.
+    useEffect(() => {
+        const params = new URLSearchParams(location.search);
+        if (!params.has('crear')) return;
+        params.delete('crear');
+        const search = params.toString();
+        navigate({ pathname: location.pathname, search: search ? `?${search}` : '' }, { replace: true });
+    }, [location.pathname, location.search, navigate]);
 
     const {
         remoteInsights, setRemoteInsights,
@@ -277,26 +281,7 @@ function BoardView() {
         }
     }, [tasks, selectedTaskIds, setSelectedTaskIds]);
 
-    const handleLogout = async () => {
-        if (currentUser?.mode === 'pro') {
-            try {
-                await logoutProUser();
-            } catch {
-                // Local logout must still succeed if the backend is unavailable.
-            }
-        }
-        logout();
-        setShowUserMenu(false);
-        logAppEvent({
-            type: 'user_logout',
-            level: 'info',
-            message: 'La sesión actual se cerró correctamente.',
-            metadata: { mode: currentUser?.mode ?? 'identified' },
-        });
-        if (!isEmbedded) {
-            navigate('/login', { replace: true });
-        }
-    };
+    const handleLogout = useLogout();
 
     // Filter tasks based on search and color
     const filteredTasks = useMemo(() => {
@@ -446,12 +431,14 @@ function BoardView() {
         boardType: SupportedBoardType;
         organizationId: string | null;
         teamId: string | null;
+        meta?: BoardMeta;
     }) => {
         createBoard(payload.title, currentUser?.id, {
             contextType: payload.contextType,
             boardType: payload.boardType,
             organizationId: payload.organizationId,
             teamId: payload.teamId,
+            meta: payload.meta,
         });
         setCreateBoardDialogOpen(false);
         setCreateBoardPreset(null);
@@ -588,208 +575,74 @@ function BoardView() {
                 </div>
             )}
             {!compactEmbed && (
-            <header className="sticky top-0 z-sticky glass-panel border-b-0 rounded-none border-b border-lme-border/50 px-4 py-4 sm:px-6">
-                {/* ── Header: fila única, responsiva ── */}
-                <div className="max-w-[1400px] mx-auto flex items-center justify-between gap-2 min-w-0">
-                    {/* IZQUIERDA: logo + tabs + breadcrumb */}
-                    <div className="flex items-center gap-1.5 sm:gap-3 min-w-0 flex-1">
-                        {/* Logo */}
-                        <Link to="/" className="shrink-0 hover:opacity-80 transition-opacity" title="Inicio">
-                            <img src="/icons/icon-192.png" alt="Pasos" className="w-8 h-8 sm:w-10 sm:h-10 rounded-xl shadow-sm" />
-                        </Link>
-
-                        {/* Tabs: Aula | Claustro */}
-                        <div className="flex items-center bg-black/20 border border-line rounded-lg p-0.5 shrink-0">
-                            <Link
-                                to="/aula"
-                                aria-label="Aula"
-                                className={`flex items-center gap-1 px-2 py-1 sm:px-3 sm:py-1.5 text-xs font-bold rounded-lg transition-colors ${isClassroomWorkspace ? 'bg-sky/20 text-sky' : 'text-sub hover:text-ink'}`}
+                <AppHeader
+                    workspaceMode={workspaceMode}
+                    currentView="kanban"
+                    onCreateBoard={() => {
+                        if (!canCreateBoardInWorkspace) return;
+                        setCreateBoardPreset(null);
+                        setCreateBoardDialogOpen(true);
+                    }}
+                    actions={(
+                        <>
+                            {/* Función diferencial de Pasos: convertir la sesión en Markdown en un tablero. Siempre a la vista. */}
+                            <button
+                                type="button"
+                                onClick={() => setShowAIWizard(true)}
+                                disabled={!canCreateBoardInWorkspace}
+                                aria-label="Crear desde Markdown"
+                                title="Crear tablero desde Markdown (sesión generada con IA o lista de pasos)"
+                                className="h-8 sm:h-9 flex items-center gap-1.5 px-1.5 sm:px-3 rounded-lg bg-vio/15 border border-vio/30 text-vio hover:bg-vio/25 transition-colors text-sm font-bold disabled:cursor-not-allowed disabled:opacity-50"
                             >
-                                <GraduationCap className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
-                                <span className="hidden min-[380px]:inline">Aula</span>
-                            </Link>
-                            {isProUser && (
+                                <Sparkles className="w-4 h-4" />
+                                <span className="hidden sm:inline">Desde Markdown</span>
+                            </button>
+                            {isClassroomWorkspace && (
                                 <Link
-                                    to="/organizacion"
-                                    aria-label="Claustro"
-                                    className={`flex items-center gap-1 px-2 py-1 sm:px-3 sm:py-1.5 text-xs font-bold rounded-lg transition-colors ${!isClassroomWorkspace ? 'bg-mint/20 text-mint' : 'text-sub hover:text-ink'}`}
+                                    to={getWorkspaceSubPath('classroom', 'present')}
+                                    className="hidden sm:flex h-9 items-center gap-1.5 px-3 rounded-lg bg-ink text-lme-background hover:bg-fisico transition-colors text-sm font-bold uppercase tracking-wide"
+                                    aria-label="Presentar"
+                                    title="Presentar en la pizarra"
                                 >
-                                    <Building2 className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
-                                    <span className="hidden min-[380px]:inline">Claustro</span>
+                                    <Play className="w-4 h-4 fill-current" />
+                                    <span className="hidden xl:inline">Presentar</span>
                                 </Link>
                             )}
-                        </div>
-
-                        {/* Breadcrumb: org/equipo clicable + título tablero */}
-                        {currentBoard && (
-                            <div className="flex min-w-0 items-center gap-1 sm:gap-2">
-                                {/* En modo org: nombre del contexto clicable para abrir selector */}
-                                {!isClassroomWorkspace && (
-                                    <>
-                                        <span className="text-sub text-xs sm:text-sm shrink-0">›</span>
-                                        <button
-                                            type="button"
-                                            onClick={() => setActiveSidePanel(activeSidePanel === 'workspace_context' ? null : 'workspace_context')}
-                                            title="Cambiar organización o equipo"
-                                            className={`text-xs font-semibold truncate max-w-[60px] sm:max-w-[100px] transition-colors shrink-0 ${activeSidePanel === 'workspace_context' ? 'text-mint' : 'text-sub hover:text-ink'}`}
-                                        >
-                                            {currentBoard.contextType === 'team' ? 'Equipo' : 'Org.'}
-                                        </button>
-                                    </>
-                                )}
-                                <span className="text-sub text-xs sm:text-sm shrink-0">›</span>
-                                {isReadOnlyBoard ? (
-                                    <span className="text-xs sm:text-sm text-sub font-medium truncate max-w-[80px] sm:max-w-[180px]">{currentBoard.title}</span>
-                                ) : (
-                                    <EditableBoardTitle
-                                        key={currentBoard.id}
-                                        board={currentBoard}
-                                        onSave={(title) => updateBoardTitle(currentBoard.id, title)}
-                                    />
-                                )}
-                            </div>
-                        )}
-                    </div>
-
-                    {/* DERECHA: acciones */}
-                    <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
-                        <div className="relative">
-                            <BoardSwitcherButton
-                                visibleBoards={visibleBoards}
-                                disabled={!canCreateBoardInWorkspace && visibleBoards.length === 0}
-                                onCreateBoard={() => {
-                                    if (!canCreateBoardInWorkspace) return;
-                                    setCreateBoardPreset(null);
-                                    setCreateBoardDialogOpen(true);
-                                }}
-                            />
-                        </div>
-                        <AccessibilityControls />
-
-                        {/* Acciones primarias: etiquetas solo en sm+ */}
-                        {isClassroomWorkspace && (
-                            <Link
-                                to={getWorkspaceSubPath('classroom', 'present')}
-                                className="flex items-center gap-1.5 px-2 sm:px-4 py-2 rounded-lg bg-ink text-lme-background hover:bg-fisico transition-colors text-sm font-bold uppercase tracking-wide"
-                                aria-label="Presentar"
-                            >
-                                <Play className="w-4 h-4 fill-current" />
-                                <span className="hidden sm:inline">Presentar</span>
-                            </Link>
-                        )}
-                        {isClassroomWorkspace && (
-                            <button
-                                type="button"
-                                onClick={() => setShowAssignmentsDialog(true)}
-                                disabled={!currentBoard || !isProUser || isReadOnlyBoard}
-                                className="hidden sm:flex items-center gap-2 px-4 py-2 rounded-lg border border-mint/30 bg-mint/10 text-mint hover:bg-mint/20 transition-colors text-sm font-medium disabled:cursor-not-allowed disabled:opacity-50"
-                            >
-                                <UserRoundPlus className="w-4 h-4" />
-                                Asignar
-                            </button>
-                        )}
-                        {isClassroomWorkspace && (
-                            <button
-                                onClick={handleShare}
-                                disabled={isReadOnlyBoard || shareUnsupported}
-                                title={shareUnsupported ? 'Este espacio no admite enlaces anónimos de alumno' : undefined}
-                                className="hidden sm:flex items-center gap-2 px-4 py-2 rounded-lg border border-mint/30 bg-mint/10 text-mint hover:bg-mint/20 transition-colors text-sm font-medium disabled:cursor-not-allowed disabled:opacity-50"
-                            >
-                                <Share2 className="w-4 h-4" />
-                                Compartir
-                            </button>
-                        )}
-
-                        {/* Menú de acciones secundarias */}
-                        <HeaderOverflowMenu
-                            items={[
-                                { kind: 'heading' as const, label: 'Vistas' },
-                                ...(isClassroomWorkspace ? [
-                                    { kind: 'link' as const, label: 'Hoy', icon: <CalendarDays className="w-4 h-4 text-sub" />, href: getWorkspaceSubPath('classroom', 'hoy') },
-                                ] : []),
-                                { kind: 'link' as const, label: 'Agenda', icon: <CalendarRange className="w-4 h-4 text-sub" />, href: getWorkspaceSubPath(workspaceMode, 'agenda') },
-                                { kind: 'link' as const, label: 'Cronograma', icon: <Network className="w-4 h-4 text-sub" />, href: getWorkspaceSubPath(workspaceMode, 'timeline') },
-                                ...(!isClassroomWorkspace ? [
-                                    { kind: 'link' as const, label: 'Centro', icon: <Building2 className="w-4 h-4 text-sub" />, href: getWorkspaceSubPath('organization', 'centro') },
-                                ] : []),
-                                { kind: 'separator' as const },
-                                { kind: 'heading' as const, label: 'Herramientas' },
-                                { kind: 'action' as const, label: 'Documentos', icon: <FileText className="w-4 h-4 text-sub" />, onClick: () => setShowDocumentsPanel(true), disabled: !currentBoard },
-                                { kind: 'action' as const, label: 'Plantillas', icon: <Layers3 className="w-4 h-4 text-sub" />, onClick: () => setShowTemplateLibrary(true) },
-                                { kind: 'action' as const, label: 'Asistente IA', icon: <Sparkles className="w-4 h-4 text-sub" />, onClick: () => setShowAIWizard(true) },
-                                { kind: 'separator' as const },
-                                { kind: 'heading' as const, label: 'Exportar' },
-                                { kind: 'action' as const, label: 'Informe pedagógico', icon: <FileDown className="w-4 h-4 text-sub" />, onClick: handlePedagogicalExport, disabled: !currentBoard },
-                                { kind: 'action' as const, label: 'Copia de seguridad (JSON)', icon: <Download className="w-4 h-4 text-sub" />, onClick: handleExport },
-                            ]}
-                        />
-
-                        {/* Badge error sync — solo texto en sm+ */}
-                        {isProUser && lastProSyncError && (
-                            <button
-                                type="button"
-                                title={lastProSyncError}
-                                onClick={() => setShowUserMenu(true)}
-                                className="flex items-center gap-1.5 px-2 sm:px-3 py-2 rounded-lg border border-lme-danger/40 bg-lme-danger/10 text-lme-danger/80 text-xs font-semibold transition-colors hover:bg-lme-danger/20"
-                            >
-                                <AlertCircle className="w-3.5 h-3.5 shrink-0" />
-                                <span className="hidden sm:inline">Sin sync</span>
-                            </button>
-                        )}
-
-                        {/* Avatar y menú de usuario */}
-                        <div className="relative">
-                            <button
-                                onClick={() => setShowUserMenu(!showUserMenu)}
-                                className="w-10 h-10 rounded-full bg-lme-primary/20 flex items-center justify-center border border-lme-primary/30 hover:bg-lme-primary/30 transition-colors"
-                                aria-haspopup="menu"
-                                aria-expanded={showUserMenu}
-                                title="Cuenta de usuario"
-                            >
-                                <User className="w-5 h-5 text-lme-primary" />
-                            </button>
-                            {showUserMenu && (
-                                <>
-                                    <div className="fixed inset-0 z-dropdown-backdrop" onClick={() => setShowUserMenu(false)} />
-                                    <div className="absolute right-0 top-full mt-2 w-56 bg-lme-surface-alt border border-lme-border rounded-xl shadow-2xl p-2 z-dropdown animate-in fade-in zoom-in-95 duration-200">
-                                        <div className="px-3 py-2 border-b border-line/50">
-                                            <p className="text-sm font-bold text-ink">
-                                                {currentUser?.username ?? 'Usuario'}
-                                            </p>
-                                            <p className="text-xs text-sub">
-                                                {currentUser?.role === 'teacher' ? 'Docente' : 'Alumno'}
-                                            </p>
-                                            {currentUser?.workspaceCode && (
-                                                <p className="mt-1 text-[11px] font-mono tracking-[0.16em] text-mint">
-                                                    {currentUser.workspaceCode}
-                                                </p>
-                                            )}
-                                        </div>
-                                        <button
-                                            type="button"
-                                            onClick={() => {
-                                                setShowStorageCenter(true);
-                                                setShowUserMenu(false);
-                                            }}
-                                            className="w-full text-left px-3 py-2 text-sm text-ink hover:bg-white/5 rounded-lg flex items-center gap-2 font-medium mt-1"
-                                        >
-                                            <Database className="w-4 h-4" />
-                                            Centro de datos
-                                        </button>
-                                        <button
-                                            onClick={handleLogout}
-                                            className="w-full text-left px-3 py-2 text-sm text-lme-danger hover:bg-white/5 rounded-lg flex items-center gap-2 font-medium mt-1"
-                                        >
-                                            <LogOut className="w-4 h-4" />
-                                            Cerrar sesión
-                                        </button>
-                                    </div>
-                                </>
+                            {isClassroomWorkspace && isProUser && (
+                                <button
+                                    type="button"
+                                    onClick={() => setShowAssignmentsDialog(true)}
+                                    disabled={!currentBoard || isReadOnlyBoard}
+                                    className="hidden xl:flex h-9 items-center gap-2 px-3 rounded-lg border border-mint/30 bg-mint/10 text-mint hover:bg-mint/20 transition-colors text-sm font-medium disabled:cursor-not-allowed disabled:opacity-50"
+                                >
+                                    <UserRoundPlus className="w-4 h-4" />
+                                    Asignar
+                                </button>
                             )}
-                        </div>
-                    </div>
-                </div>
-            </header>
+                            {isClassroomWorkspace && (
+                                <button
+                                    onClick={handleShare}
+                                    disabled={isReadOnlyBoard || shareUnsupported}
+                                    title={shareUnsupported ? 'Este espacio no admite enlaces anónimos de alumno' : 'Compartir con la clase'}
+                                    aria-label="Compartir"
+                                    className="h-8 sm:h-9 flex items-center gap-2 px-1.5 sm:px-3 rounded-lg border border-mint/30 bg-mint/10 text-mint hover:bg-mint/20 transition-colors text-sm font-medium disabled:cursor-not-allowed disabled:opacity-50"
+                                >
+                                    <Share2 className="w-4 h-4" />
+                                    <span className="hidden xl:inline">Compartir</span>
+                                </button>
+                            )}
+                        </>
+                    )}
+                    overflowItems={[
+                        { kind: 'heading' as const, label: 'Herramientas' },
+                        { kind: 'action' as const, label: 'Documentos', icon: <FileText className="w-4 h-4 text-sub" />, onClick: () => setShowDocumentsPanel(true), disabled: !currentBoard },
+                        { kind: 'action' as const, label: 'Plantillas', icon: <Layers3 className="w-4 h-4 text-sub" />, onClick: () => setShowTemplateLibrary(true) },
+                        { kind: 'separator' as const },
+                        { kind: 'heading' as const, label: 'Exportar' },
+                        { kind: 'action' as const, label: 'Informe pedagógico', icon: <FileDown className="w-4 h-4 text-sub" />, onClick: handlePedagogicalExport, disabled: !currentBoard },
+                        { kind: 'action' as const, label: 'Copia de seguridad (JSON)', icon: <Download className="w-4 h-4 text-sub" />, onClick: handleExport },
+                    ]}
+                />
             )}
 
             <main className={`flex-1 p-4 sm:p-6 xl:p-8 ${compactEmbed ? 'overflow-x-auto pasos-board-embed-main' : ''}`}>
@@ -816,6 +669,7 @@ function BoardView() {
                             setCreateBoardPreset(type);
                             setCreateBoardDialogOpen(true);
                         }}
+                        onPickMarkdown={() => setShowAIWizard(true)}
                     />
                 )}
 
@@ -848,8 +702,25 @@ function BoardView() {
                                             {isClassroomWorkspace ? 'Kanban de aula' : currentBoard.contextType === 'team' ? 'Kanban de equipo' : 'Kanban de organización'}
                                         </p>
                                         <h1 className="mt-1 text-xl font-black text-ink truncate">
-                                            {currentBoard.title}
+                                            {isReadOnlyBoard ? currentBoard.title : (
+                                                <EditableBoardTitle
+                                                    key={currentBoard.id}
+                                                    board={currentBoard}
+                                                    onSave={(title) => updateBoardTitle(currentBoard.id, title)}
+                                                    className="text-xl font-black text-ink truncate max-w-full"
+                                                />
+                                            )}
                                         </h1>
+                                        {isClassroomWorkspace && (
+                                            <div className="mt-2">
+                                                <BoardMetaChip
+                                                    key={`meta-${currentBoard.id}`}
+                                                    board={currentBoard}
+                                                    readOnly={isReadOnlyBoard}
+                                                    onSave={(meta) => updateBoardMeta(currentBoard.id, meta)}
+                                                />
+                                            </div>
+                                        )}
                                     </div>
                                 )}
 
@@ -945,10 +816,6 @@ function BoardView() {
                                     setCreateBoardDialogOpen(true);
                                 }}
                                 onSelectLearner={setSelectedLearnerKey}
-                                shareCode={shareCode}
-                                shareSource={shareSource}
-                                shareExpiresAt={shareExpiresAt}
-                                existingShare={existingShare}
                                 remoteInsights={remoteInsights}
                                 remoteInsightsLoading={remoteInsightsLoading}
                                 remoteInsightsError={remoteInsightsError}
@@ -995,11 +862,15 @@ function BoardView() {
                     isSharing={isSharing}
                     shareCode={shareCode}
                     shareError={shareError}
-                    shareSource={shareSource}
                     shareExpiresAt={shareExpiresAt}
-                    codeCopied={codeCopied}
-                    onCopy={handleCopyCode}
+                    copied={shareCopied}
+                    requiresPro={shareRequiresPro}
+                    accessCount={remoteInsights?.share_access_count ?? null}
+                    learnerCount={remoteInsights?.learner_count ?? null}
+                    onCopy={(target) => void handleShareCopy(target)}
+                    onRegenerate={(ttl) => void handleRegenerate(ttl)}
                     onClose={() => setShowShareModal(false)}
+                    onGoPro={() => void handleLogout()}
                 />
             )}
             {/* AI Wizard Modal */}
@@ -1008,7 +879,14 @@ function BoardView() {
                     onClose={() => { setShowAIWizard(false); setSessionDrop(null); }}
                     initialInput={sessionDrop?.content}
                     initialFileName={sessionDrop?.fileName}
-                    workspaceContext={{
+                    workspaceContext={isClassroomWorkspace ? {
+                        // En Aula lo importado es del docente: no hereda el equipo
+                        // ni la organización del tablero que estuviera abierto.
+                        organizationId: null,
+                        teamId: null,
+                        contextType: 'personal',
+                        boardType: 'learning_sequence',
+                    } : {
                         organizationId: currentBoard?.organizationId ?? effectiveOrganizationId,
                         teamId: currentBoard?.teamId ?? effectiveTeamId,
                         contextType: currentBoard?.contextType ?? (effectiveTeamId ? 'team' : effectiveOrganizationId ? 'organization' : 'personal'),
@@ -1024,9 +902,6 @@ function BoardView() {
                 />
             )}
 
-            {showStorageCenter && (
-                <StorageControlCenter onClose={() => setShowStorageCenter(false)} />
-            )}
 
             {showDocumentsPanel && (
                 <BoardDocumentsPanel
@@ -1090,6 +965,11 @@ function BoardView() {
                         setCreateBoardPreset(null);
                     }}
                     onConfirm={submitCreateBoard}
+                    onOpenMarkdown={() => {
+                        setCreateBoardDialogOpen(false);
+                        setCreateBoardPreset(null);
+                        setShowAIWizard(true);
+                    }}
                 />
             )}
 

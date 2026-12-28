@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import date, datetime
 from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, ConfigDict, EmailStr, Field, StringConstraints
@@ -141,6 +141,19 @@ class BoardSnapshotDTO(StrictModel):
     tasks: list[TaskSnapshotDTO]
 
 
+class BoardFichaDTO(StrictModel):
+    """Ficha del tablero: lo que permite ordenarlo por asignatura y fecha."""
+
+    subject: Annotated[str, StringConstraints(strip_whitespace=True, max_length=80)] | None = None
+    group: Annotated[str, StringConstraints(strip_whitespace=True, max_length=40)] | None = None
+    scheduled_for: date | None = None
+    # Hora prevista «HH:MM»: sitúa el tablero en su franja del horario ese día.
+    scheduled_time: (
+        Annotated[str, StringConstraints(pattern=r"^([01]\d|2[0-3]):[0-5]\d$")] | None
+    ) = None
+    unit: Annotated[str, StringConstraints(strip_whitespace=True, max_length=120)] | None = None
+
+
 class BoardCreateRequest(StrictModel):
     id: str | None = None
     title: StrictTitle
@@ -151,6 +164,7 @@ class BoardCreateRequest(StrictModel):
     board_type: (
         Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=32)] | None
     ) = None
+    metadata: BoardFichaDTO | None = None
 
 
 class BoardUpdateRequest(StrictModel):
@@ -162,6 +176,7 @@ class BoardUpdateRequest(StrictModel):
     board_type: (
         Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=32)] | None
     ) = None
+    metadata: BoardFichaDTO | None = None
 
 
 class BoardResponse(StrictModel):
@@ -173,6 +188,7 @@ class BoardResponse(StrictModel):
     context_type: Literal["personal", "organization", "team"] | None = None
     board_type: str | None = None
     snapshot: BoardSnapshotDTO
+    metadata: BoardFichaDTO | None = None
     role: Literal["owner", "editor", "viewer"]
     created_at: datetime
     updated_at: datetime
@@ -678,3 +694,47 @@ class ExecutiveDashboardResponse(StrictModel):
     recurring_blockers: list[ExecutiveRecurringBlockerResponse] = Field(default_factory=list)
     pending_documents: list[ExecutivePendingDocumentResponse] = Field(default_factory=list)
     overdue_milestones: list[ExecutiveOverdueMilestoneResponse] = Field(default_factory=list)
+
+
+# --- Hub de aula -------------------------------------------------------------
+# Las claves van en camelCase, igual que las instantáneas de los tableros: el
+# servidor guarda lo que manda el navegador sin traducirlo.
+
+HexColor = Annotated[str, StringConstraints(pattern=r"^#[0-9a-fA-F]{6}$")]
+ClockTime = Annotated[str, StringConstraints(pattern=r"^([01]\d|2[0-3]):[0-5]\d$")]
+
+
+class HubAreaDTO(StrictModel):
+    id: StrictId
+    name: StrictName
+    color: HexColor
+    order: int = Field(ge=0, le=10_000)
+
+
+class HubPeriodDTO(StrictModel):
+    id: StrictId
+    start: ClockTime
+    end: ClockTime
+
+
+class HubSlotDTO(StrictModel):
+    areaId: StrictId | None = None
+    boardId: StrictId | None = None
+
+
+class HubConfigDTO(StrictModel):
+    areas: list[HubAreaDTO] = Field(default_factory=list, max_length=100)
+    periods: list[HubPeriodDTO] = Field(default_factory=list, max_length=50)
+    slots: dict[str, HubSlotDTO] = Field(default_factory=dict)
+
+
+class HubConfigPutRequest(StrictModel):
+    config: HubConfigDTO
+    # Marca de tiempo del último cambio según el navegador que lo hizo.
+    updated_at: datetime
+
+
+class HubConfigResponse(StrictModel):
+    # `None` mientras el usuario no haya guardado nunca un hub.
+    config: HubConfigDTO | None = None
+    updated_at: datetime | None = None

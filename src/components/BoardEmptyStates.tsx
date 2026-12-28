@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { ArrowRight, ClipboardList, Layout, ListChecks, RefreshCcw } from 'lucide-react';
+import { ArrowRight, ClipboardList, Layout, ListChecks, RefreshCcw, Sparkles } from 'lucide-react';
 import type { SupportedBoardType } from '../utils/boardPresets';
 
 /** Puerta de acceso al espacio Claustro para cuentas sin plan Pro. */
@@ -70,18 +70,45 @@ const CLASSROOM_TEMPLATE_CHOICES = [
 
 interface ClassroomTemplatePickerProps {
     onPickTemplate: (type: SupportedBoardType | null) => void;
+    /** Abre el asistente que convierte la sesión en Markdown en un tablero. */
+    onPickMarkdown?: () => void;
 }
 
 /** Selector de plantilla inicial cuando el aula todavía no tiene tablero. */
-export function ClassroomTemplatePicker({ onPickTemplate }: ClassroomTemplatePickerProps) {
+export function ClassroomTemplatePicker({ onPickTemplate, onPickMarkdown }: ClassroomTemplatePickerProps) {
     return (
         <section className="mb-4 rounded-3xl border border-lme-border bg-lme-surface-alt/70 p-6">
             <p className="text-xs font-bold uppercase tracking-wide text-sub">Pasos Aula</p>
-            <h2 className="mt-2 text-2xl font-black text-ink">Elige una plantilla para empezar</h2>
+            <h2 className="mt-2 text-2xl font-black text-ink">¿Cómo quieres empezar?</h2>
             <p className="mt-2 text-sm leading-6 text-sub max-w-2xl">
-                Cada plantilla configura las columnas del Kanban para un tipo de trabajo pedagógico. Puedes editarlo después.
+                Lo más rápido: pega la sesión que te ha generado la IA y Pasos la convierte en un tablero.
+                O elige una plantilla y añade las tareas a mano.
             </p>
-            <div className="mt-5 grid gap-3 sm:grid-cols-3">
+
+            {onPickMarkdown && (
+                <button
+                    type="button"
+                    onClick={onPickMarkdown}
+                    className="group mt-5 w-full text-left rounded-2xl border-2 border-vio/40 bg-vio/10 p-5 transition-all hover:border-vio hover:bg-vio/15"
+                >
+                    <div className="flex items-start gap-4">
+                        <div className="rounded-xl bg-vio/20 p-3 shrink-0">
+                            <Sparkles className="w-6 h-6 text-vio" />
+                        </div>
+                        <div className="min-w-0 flex-1">
+                            <p className="text-base font-black text-ink">Crear desde Markdown</p>
+                            <p className="mt-1 text-sm leading-5 text-sub">
+                                Pega el texto o sube el archivo .md de tu sesión (Apertura, Núcleo, Cierre) o una simple lista de pasos.
+                                Pasos crea las columnas, las tareas y busca los pictogramas.
+                            </p>
+                        </div>
+                        <ArrowRight className="w-5 h-5 text-vio mt-1 shrink-0 transition-transform group-hover:translate-x-1" />
+                    </div>
+                </button>
+            )}
+
+            <p className="mt-6 text-xs font-bold uppercase tracking-wide text-sub">O empieza con una plantilla</p>
+            <div className="mt-3 grid gap-3 sm:grid-cols-3">
                 {CLASSROOM_TEMPLATE_CHOICES.map(({ type, icon, title, desc, accent }) => (
                     <button
                         key={type}

@@ -25,6 +25,15 @@ interface ArasaacSearchResult {
     _id: number;
 }
 
+/** Pictograma a partir de su ID de ARASAAC, sin consultar la API (la URL es fija). */
+export function pictogramFromId(id: number, title = ''): Pictogram {
+    return {
+        id,
+        title: title || `ARASAAC ${id}`,
+        url: `${ARASAAC_STATIC_BASE}/${id}/${id}_500.png`,
+    };
+}
+
 export async function searchPictograms(query: string): Promise<Pictogram[]> {
     if (!query || query.length < 2) return [];
 
@@ -118,6 +127,11 @@ export interface AutoAssignOptions {
      * ajustado; con la etiqueta corta, sí.
      */
     termFor?: (task: PictogramTarget) => string | undefined;
+    /**
+     * IDs de ARASAAC fijados de antemano (id de tarea → ids). Si hay, se usan
+     * tal cual y no se busca: es la vía para que el pictograma sea exacto.
+     */
+    idsFor?: (task: PictogramTarget) => number[] | undefined;
 }
 
 export async function autoAssignPictogramsToTasks(tasks: PictogramTarget[], options?: AutoAssignOptions): Promise<void> {
@@ -132,6 +146,13 @@ export async function autoAssignPictogramsToTasks(tasks: PictogramTarget[], opti
             if (!task.icon) {
                 task.icon = task.pictograms![0].url;
             }
+            continue;
+        }
+
+        const pinned = options?.idsFor?.(task)?.filter(id => Number.isInteger(id) && id > 0) ?? [];
+        if (pinned.length > 0) {
+            task.pictograms = pinned.map(id => pictogramFromId(id, task.title));
+            task.icon = task.pictograms[0].url;
             continue;
         }
 

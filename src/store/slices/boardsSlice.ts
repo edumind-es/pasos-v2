@@ -5,8 +5,10 @@
 import type { StateCreator } from 'zustand';
 import { v4 as uuidv4 } from 'uuid';
 import { getDefaultBoardType, getDefaultColumnsForBoardType, isSupportedBoardType, type SupportedBoardType } from '../../utils/boardPresets';
+import { normalizeBoardMeta } from '../../utils/boardMeta';
 import type {
     Board,
+    BoardMeta,
     BoardContextType,
     BoardTemplate,
     BoardTemplateCategory,
@@ -20,6 +22,7 @@ export interface CreateBoardOptions {
     teamId?: string | null;
     contextType?: BoardContextType;
     boardType?: SupportedBoardType | string | null;
+    meta?: BoardMeta;
 }
 
 export interface BoardsSlice {
@@ -34,8 +37,11 @@ export interface BoardsSlice {
     createBoardFromTemplate: (template: Pick<BoardTemplate, 'title' | 'columns' | 'tasks'>, options?: { title?: string; ownerId?: string } & CreateBoardOptions) => void;
     duplicateBoard: (boardId: string, title?: string, ownerId?: string) => void;
     deleteBoard: (boardId: string) => void;
+    /** Elimina varios tableros de una vez; si el activo cae, pasa al siguiente que quede. */
+    deleteBoards: (boardIds: string[]) => void;
     setActiveBoard: (boardId: string | null) => void;
     updateBoardTitle: (boardId: string, title: string) => void;
+    updateBoardMeta: (boardId: string, meta: BoardMeta | undefined) => void;
     mergeBoardsForOwner: (ownerId: string, boards: Board[]) => void;
     saveBoardAsTemplate: (boardId: string, template: { title: string; description?: string; category?: BoardTemplateCategory }) => void;
     deleteBoardTemplate: (templateId: string) => void;
@@ -95,6 +101,7 @@ function createDefaultBoard(title: string, ownerId: string, options?: CreateBoar
         boardType: context.boardType,
         columns: getDefaultColumnsForBoardType(context.boardType).map(c => ({ ...c, id: uuidv4() })),
         tasks: [],
+        meta: normalizeBoardMeta(options?.meta),
         createdAt: Date.now()
     };
 }
@@ -183,6 +190,8 @@ export const createBoardsSlice: StateCreator<AppState, [['zustand/persist', unkn
                 teamId: options?.teamId ?? state.currentTeamId,
                 contextType: options?.contextType,
                 boardType: options?.boardType,
+                // La ficha también vale en Pro: el hub crea tableros ya dentro de un área.
+                meta: options?.meta,
             }
             : options;
         const newBoard = createDefaultBoard(title, resolvedOwnerId, boardOptions);
@@ -204,6 +213,8 @@ export const createBoardsSlice: StateCreator<AppState, [['zustand/persist', unkn
                 teamId: options?.teamId ?? state.currentTeamId,
                 contextType: options?.contextType,
                 boardType: options?.boardType,
+                // La ficha también vale en Pro: el hub crea tableros ya dentro de un área.
+                meta: options?.meta,
             }
             : options;
         const nextBoard = instantiateBoardFromTemplate(
@@ -261,15 +272,34 @@ export const createBoardsSlice: StateCreator<AppState, [['zustand/persist', unkn
         activeBoardId: board.id
     })),
 
-    deleteBoard: (boardId) => set(state => ({
-        boards: state.boards.filter(b => b.id !== boardId),
-        activeBoardId: state.activeBoardId === boardId ? null : state.activeBoardId
-    })),
+    deleteBoard: (boardId) => get().deleteBoards([boardId]),
+
+    deleteBoards: (boardIds) => set(state => {
+        const removed = new Set(boardIds);
+        const boards = state.boards.filter(b => !removed.has(b.id));
+        const activeStillExists = state.activeBoardId !== null && !removed.has(state.activeBoardId);
+        if (activeStillExists) return { boards };
+        // Al borrar el activo, el docente no se queda en blanco: pasa a otro
+        // tablero del mismo espacio (Aula, o el mismo equipo/organización),
+        // preferiblemente suyo, para no saltar de Claustro a Aula sin querer.
+        const removedActive = state.boards.find(b => b.id === state.activeBoardId);
+        const sameSpace = (b: Board) => (
+            (b.teamId ?? null) === (removedActive?.teamId ?? null)
+            && (b.organizationId ?? null) === (removedActive?.organizationId ?? null)
+        );
+        const candidates = boards.filter(sameSpace);
+        const next = candidates.find(b => b.ownerId === state.currentUser?.id) ?? candidates[0];
+        return { boards, activeBoardId: next?.id ?? null };
+    }),
 
     setActiveBoard: (boardId) => set({ activeBoardId: boardId }),
 
     updateBoardTitle: (boardId, title) => set(state => ({
         boards: state.boards.map(b => b.id === boardId ? { ...b, title } : b)
+    })),
+
+    updateBoardMeta: (boardId, meta) => set(state => ({
+        boards: state.boards.map(b => b.id === boardId ? { ...b, meta: normalizeBoardMeta(meta) } : b)
     })),
 
     mergeBoardsForOwner: (ownerId, boards) => set(state => {

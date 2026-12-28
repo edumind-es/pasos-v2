@@ -15,6 +15,7 @@ from app.models.share import BoardShare
 from app.models.team import Team
 from app.models.team_membership import TeamMembership
 from app.models.user import User
+from app.models.user_hub_config import UserHubConfig
 
 __all__ = [
     "Base",
@@ -35,4 +36,5 @@ __all__ = [
     "Team",
     "TeamMembership",
     "User",
+    "UserHubConfig",
 ]

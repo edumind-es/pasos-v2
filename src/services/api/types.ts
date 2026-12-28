@@ -23,6 +23,14 @@ export interface ProBoardSnapshot {
     tasks: Board['tasks'];
 }
 
+export interface ProBoardFicha {
+    subject?: string | null;
+    group?: string | null;
+    scheduled_for?: string | null;
+    scheduled_time?: string | null;
+    unit?: string | null;
+}
+
 export interface ProBoardResponse {
     id: string;
     title: string;
@@ -32,6 +40,7 @@ export interface ProBoardResponse {
     context_type: 'personal' | 'organization' | 'team' | null;
     board_type: string | null;
     snapshot: ProBoardSnapshot;
+    metadata?: ProBoardFicha | null;
     role: 'owner' | 'editor' | 'viewer';
     created_at: string;
     updated_at: string;
@@ -434,4 +443,14 @@ export interface ShareActivityResponse {
     feedback_entries: ProTaskFeedbackEntryResponse[];
     progress_percent: number;
     last_access_at: string;
+}
+
+/** Hub de aula guardado en el servidor; `config` es `null` si el docente nunca lo subió. */
+export interface ProHubConfigResponse {
+    config: {
+        areas: { id: string; name: string; color: string; order: number }[];
+        periods: { id: string; start: string; end: string }[];
+        slots: Record<string, { areaId?: string | null; boardId?: string | null }>;
+    } | null;
+    updated_at: string | null;
 }

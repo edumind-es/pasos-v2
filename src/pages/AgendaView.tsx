@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
-import { ArrowLeft, CalendarClock, CalendarDays, CalendarRange, Check, Clock, Copy, ExternalLink, Inbox, LoaderCircle, Users } from 'lucide-react';
-import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { ViewNavHeader } from '../components/ViewNavHeader';
+import { CalendarClock, CalendarDays, CalendarRange, Check, Clock, Copy, ExternalLink, Inbox, LoaderCircle, Users } from 'lucide-react';
+import { useLocation, useNavigate } from 'react-router-dom';
+import { AppHeader } from '../components/AppHeader';
 import {
     createCalendarFeed,
     getApiErrorMessage,
@@ -12,7 +12,7 @@ import {
 } from '../services/pasosApi';
 import { useStore } from '../store/boardStore';
 import { buildMonthGrid, deriveLocalAgendaEvents, getWeekDates, isSameDay, isSameMonth, type AgendaEvent } from '../utils/agenda';
-import { getBoardWorkspacePath, getWorkspaceModeFromPath, getWorkspaceRootPath } from '../utils/workspaceRoutes';
+import { getBoardWorkspacePath, getWorkspaceModeFromPath } from '../utils/workspaceRoutes';
 
 type ViewMode = 'month' | 'week' | 'day';
 
@@ -231,15 +231,11 @@ export default function AgendaView() {
 
     return (
         <div className="min-h-screen bg-lme-background text-lme-text">
-            <ViewNavHeader breadcrumb="Agenda" workspaceMode={workspaceMode} />
+            <AppHeader workspaceMode={workspaceMode} currentView="agenda" />
             <div className="px-4 pb-6 sm:px-6 xl:px-8">
                 <div className="mx-auto max-w-7xl">
                     <header className="mb-6 border-b-2 border-ink pb-5 pt-2">
-                        <Link to={getWorkspaceRootPath(workspaceMode)} className="inline-flex items-center gap-2 text-sub transition-colors hover:text-ink">
-                            <ArrowLeft className="h-4 w-4" />
-                            Volver al tablero
-                        </Link>
-                        <p className="mt-4 font-mono text-[11px] uppercase tracking-[0.14em] text-fisico">Agenda de trabajo</p>
+                        <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-fisico">Agenda de trabajo</p>
                         <h1 className="mt-1 text-3xl font-black text-ink">Agenda y calendarios</h1>
                         <p className="mt-2 max-w-2xl text-sm text-sub">
                             Vista mes, semana y día de las tareas con fecha, asignaciones activas y feeds ICS para seguimiento personal o de equipo.

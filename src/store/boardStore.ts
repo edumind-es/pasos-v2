@@ -21,21 +21,22 @@
  *   - sessionSlice   → usuarios y sesión
  *   - workspaceSlice → tema, sync Pro, contexto org/equipo, paneles
  *   - boardsSlice    → tableros, columnas, tareas, papelera, selección
+ *   - hubSlice       → áreas con color y horario semanal del hub de aula
  * Los tipos de dominio viven en ./types y se re-exportan desde aquí.
  */
 
 import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
-import { normalizeWorkspacePanelPreferences } from './types';
 import { createSessionSlice, type SessionSlice } from './slices/sessionSlice';
 import { createWorkspaceSlice, type WorkspaceSlice } from './slices/workspaceSlice';
 import { createBoardsSlice, type BoardsSlice } from './slices/boardsSlice';
+import { createHubSlice, type HubSlice } from './slices/hubSlice';
 
 export * from './types';
 export type { LoginOptions } from './slices/sessionSlice';
 export type { CreateBoardOptions } from './slices/boardsSlice';
 
-export type AppState = SessionSlice & WorkspaceSlice & BoardsSlice;
+export type AppState = SessionSlice & WorkspaceSlice & BoardsSlice & HubSlice;
 
 export const useStore = create<AppState>()(
     persist(
@@ -43,16 +44,18 @@ export const useStore = create<AppState>()(
             ...createSessionSlice(...storeArgs),
             ...createWorkspaceSlice(...storeArgs),
             ...createBoardsSlice(...storeArgs),
+            ...createHubSlice(...storeArgs),
         }),
         {
             name: 'pasos-v2-storage',
             storage: createJSONStorage(() => localStorage),
             merge: (persistedState, currentState) => {
-                const persisted = (persistedState as Partial<AppState> | undefined) ?? {};
+                // Las preferencias de paneles (v2.3) ya no existen: se descartan si siguen guardadas.
+                const persisted: Partial<AppState> & { workspacePanelPreferences?: unknown } = { ...((persistedState as Partial<AppState> | undefined) ?? {}) };
+                delete persisted.workspacePanelPreferences;
                 return {
                     ...currentState,
                     ...persisted,
-                    workspacePanelPreferences: normalizeWorkspacePanelPreferences(persisted.workspacePanelPreferences),
                 };
             },
         }

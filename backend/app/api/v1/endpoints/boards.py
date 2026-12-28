@@ -11,7 +11,6 @@ from app.api.v1.dtos import (
     BoardMeetingCreateRequest,
     BoardMeetingResponse,
     BoardResponse,
-    BoardSnapshotDTO,
     BoardUpdateRequest,
     LearnerFeedbackRequest,
     LearningAssignmentCreateRequest,
@@ -28,6 +27,7 @@ from app.services.assignment_service import (
     list_board_assignments,
 )
 from app.services.board_service import (
+    board_response,
     create_board,
     delete_board,
     get_board_for_user,
@@ -70,19 +70,8 @@ def get_board_endpoint(
     current_user: Annotated[User, Depends(get_current_user)],
 ) -> BoardResponse:
     board, role = get_board_for_user(db, board_id, current_user)
-    return BoardResponse(
-        id=board.id,
-        title=board.title,
-        owner_id=board.owner_id,
-        organization_id=board.organization_id,
-        team_id=board.team_id,
-        context_type=board.context_type,
-        board_type=board.board_type,
-        snapshot=BoardSnapshotDTO.model_validate(board.snapshot),
-        role=role,
-        created_at=board.created_at,
-        updated_at=board.updated_at,
-    )
+    # Misma respuesta que el listado y la actualización: así la ficha no se pierde.
+    return board_response(board, role)
 
 
 @router.put("/{board_id}", response_model=BoardResponse)

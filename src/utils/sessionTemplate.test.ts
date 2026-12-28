@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
     buildBoardTitle,
     isSessionTemplate,
+    parseFrontmatter,
     parseSessionTemplate,
     sessionToBoard,
 } from './sessionTemplate';
@@ -149,5 +150,159 @@ describe('sessionToBoard', () => {
         const { board } = sessionToBoard(sesion, 'fases');
         const ids = new Set(board.columns?.map(c => c.id));
         expect(board.tasks?.every(t => ids.has(t.columnId))).toBe(true);
+    });
+});
+
+// ---------------------------------------------------------------------------
+// Versión 2 de la plantilla: cabecera YAML, bloque pedagógico y pictograma fijo.
+// Todo es opcional; la plantilla antigua (arriba) se sigue leyendo igual.
+// ---------------------------------------------------------------------------
+
+const PLANTILLA_V2 = `---
+asignatura: Educación Física
+grupo: 3.º A
+fecha: 2026-10-06
+hora: 10:00
+unidad: UD 2 · Equilibrios
+objetivos:
+  - Mantener el equilibrio estático 5 segundos
+  - Respetar el turno en el circuito
+criterios: CE 3.2
+---
+# Mar 06/10 · 10:00 · Equilibrios y giros
+
+## Secuencia
+
+- [ ] **Semáforo emocional (2 min)** {picto: semáforo} — cada alumno coloca su marcador
+  - objetivo: Identificar cómo llego a clase
+  - apoyo: Tarjetas de colores en la pared
+- [ ] **Anticipación visible** {picto: 6456, 2345} — mostrar la secuencia de hoy
+
+### Núcleo
+
+- [ ] **Circuito de equilibrios (10 min)** — por parejas
+  - evidencia: Foto del alumno en el banco sueco
+  - siguiente: Añadir el giro
+- [ ] Recoger el material {picto: recoger}
+
+- [ ] **Cierre (1-2 min)** — semáforo emocional de cierre
+
+## Notas
+
+Se califica.
+`;
+
+describe('parseFrontmatter', () => {
+    it('lee la cabecera y la convierte en ficha del tablero', () => {
+        const { frontmatter } = parseFrontmatter(PLANTILLA_V2);
+        expect(frontmatter.meta).toEqual({
+            subject: 'Educación Física',
+            group: '3.º A',
+            scheduledFor: '2026-10-06',
+            scheduledTime: '10:00',
+            unit: 'UD 2 · Equilibrios',
+        });
+        expect(frontmatter.time).toBe('10:00');
+        expect(frontmatter.objectives).toEqual([
+            'Mantener el equilibrio estático 5 segundos',
+            'Respetar el turno en el circuito',
+        ]);
+        expect(frontmatter.criteria).toBe('CE 3.2');
+    });
+
+    it('sin cabecera devuelve el texto intacto y una ficha vacía', () => {
+        const { frontmatter, body } = parseFrontmatter(PLANTILLA);
+        expect(frontmatter.meta).toBeUndefined();
+        expect(frontmatter.objectives).toEqual([]);
+        expect(body).toBe(PLANTILLA);
+    });
+
+    it('admite la fecha española con año y rechaza la ambigua', () => {
+        expect(parseFrontmatter('---\nfecha: 6/10/2026\n---\n# x').frontmatter.meta?.scheduledFor).toBe('2026-10-06');
+        expect(parseFrontmatter('---\nfecha: lunes\n---\n# x').frontmatter.meta).toBeUndefined();
+        expect(parseFrontmatter('---\nfecha: 06/10\n---\n# x').frontmatter.meta).toBeUndefined();
+    });
+
+    it('acepta sinónimos de las claves y objetivos en una línea', () => {
+        const { frontmatter } = parseFrontmatter('---\nárea: Lengua\ncurso: 2.º B\nobjetivos: leer; escribir\n---\n# x');
+        expect(frontmatter.meta).toEqual({ subject: 'Lengua', group: '2.º B' });
+        expect(frontmatter.objectives).toEqual(['leer', 'escribir']);
+    });
+});
+
+describe('parseSessionTemplate (v2)', () => {
+    const session = parseSessionTemplate(PLANTILLA_V2);
+
+    it('no confunde la cabecera con el contenido', () => {
+        expect(session.title).toBe('Equilibrios y giros');
+        expect(session.steps).toHaveLength(5);
+        expect(session.frontmatter.meta?.subject).toBe('Educación Física');
+    });
+
+    it('{picto: término} manda sobre la etiqueta en negrita', () => {
+        expect(session.steps[0].title).toBe('Semáforo emocional');
+        expect(session.steps[0].pictogramTerm).toBe('semáforo');
+        expect(session.steps[0].pictogramIds).toBeUndefined();
+    });
+
+    it('{picto: id, id} fija los IDs de ARASAAC y no deja rastro en el título', () => {
+        expect(session.steps[1].title).toBe('Anticipación visible');
+        expect(session.steps[1].pictogramIds).toEqual([6456, 2345]);
+        expect(session.steps[1].detail).toBe('Mostrar la secuencia de hoy');
+    });
+
+    it('la marca también vale en una línea sin negrita', () => {
+        const recoger = session.steps.find(step => step.title === 'Recoger el material');
+        expect(recoger?.pictogramTerm).toBe('recoger');
+    });
+
+    it('los sub-puntos rellenan el bloque pedagógico del paso', () => {
+        expect(session.steps[0].objective).toBe('Identificar cómo llego a clase');
+        expect(session.steps[0].supportText).toBe('Tarjetas de colores en la pared');
+        expect(session.steps[2].expectedEvidence).toBe('Foto del alumno en el banco sueco');
+        expect(session.steps[2].nextStep).toBe('Añadir el giro');
+        expect(session.steps[2].objective).toBeUndefined();
+    });
+
+    it('la fase sigue funcionando con la cabecera delante', () => {
+        expect(session.steps.map(step => step.phase)).toEqual(['apertura', 'apertura', 'nucleo', 'nucleo', 'cierre']);
+    });
+});
+
+describe('sessionToBoard (v2)', () => {
+    const session = parseSessionTemplate(PLANTILLA_V2);
+    const { board, pictogramIds } = sessionToBoard(session, 'fases');
+
+    it('pasa la ficha al tablero', () => {
+        expect(board.meta).toEqual({
+            subject: 'Educación Física',
+            group: '3.º A',
+            scheduledFor: '2026-10-06',
+            scheduledTime: '10:00',
+            unit: 'UD 2 · Equilibrios',
+        });
+    });
+
+    it('copia objetivo, apoyo, evidencia y siguiente a la tarea', () => {
+        const semaforo = board.tasks!.find(task => task.title === 'Semáforo emocional')!;
+        expect(semaforo.objective).toBe('Identificar cómo llego a clase');
+        expect(semaforo.supportText).toBe('Tarjetas de colores en la pared');
+        const circuito = board.tasks!.find(task => task.title === 'Circuito de equilibrios')!;
+        expect(circuito.expectedEvidence).toBe('Foto del alumno en el banco sueco');
+        expect(circuito.nextStep).toBe('Añadir el giro');
+    });
+
+    it('asocia los IDs fijados al id real de la tarea', () => {
+        const anticipacion = board.tasks!.find(task => task.title === 'Anticipación visible')!;
+        expect(pictogramIds[anticipacion.id]).toEqual([6456, 2345]);
+        expect(Object.keys(pictogramIds)).toHaveLength(1);
+    });
+
+    it('lleva objetivos y criterios a las notas de la sesión', () => {
+        const notas = board.tasks!.find(task => task.title === 'Notas de la sesión')!;
+        expect(notas.description).toContain('Objetivos:');
+        expect(notas.description).toContain('· Respetar el turno en el circuito');
+        expect(notas.description).toContain('Criterios: CE 3.2');
+        expect(notas.description).toContain('Se califica.');
     });
 });

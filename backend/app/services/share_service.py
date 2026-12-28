@@ -12,32 +12,9 @@ from app.core.errors import ApiError
 from app.models.board import Board
 from app.models.share import BoardShare
 from app.models.user import User
-from app.services.activity_service import record_board_activity
+from app.services.activity_service import get_active_share_by_code, record_board_activity
 from app.services.board_service import _board_response, get_board_for_user
-
-ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
-
-
-def _generate_code() -> str:
-    import secrets
-
-    return "".join(secrets.choice(ALPHABET) for _ in range(8))
-
-
-def _coerce_utc(value: datetime | None) -> datetime | None:
-    if value is None or value.tzinfo is not None:
-        return value
-    return value.replace(tzinfo=timezone.utc)
-
-
-def get_active_share_by_code(db: Session, code: str) -> BoardShare:
-    share = db.scalar(select(BoardShare).where(BoardShare.code == code.upper()))
-    now = datetime.now(timezone.utc)
-    if not share or _coerce_utc(share.revoked_at) or _coerce_utc(share.expires_at) <= now:
-        raise ApiError(404, "share_not_found", "Share code is invalid or expired")
-    if share.max_uses is not None and share.use_count >= share.max_uses:
-        raise ApiError(410, "share_exhausted", "Share code is no longer available")
-    return share
+from app.services.share_codes import generate_code
 
 
 def create_share(
@@ -63,7 +40,7 @@ def create_share(
         )
 
     expires_at = datetime.now(timezone.utc) + timedelta(hours=payload.ttl_hours)
-    code = _generate_code()
+    code = generate_code()
     share = BoardShare(
         id=str(uuid4()),
         board_id=board.id,
@@ -97,7 +74,8 @@ def create_share(
         code=code,
         permission=payload.permission,
         expires_at=expires_at,
-        url=f"{settings.public_base_url}/codigo?code={code}",
+        # Enlace directo al tablero: el alumno no tiene que volver a teclear nada.
+        url=f"{settings.public_base_url}/compartir/{code}",
     )
 
 

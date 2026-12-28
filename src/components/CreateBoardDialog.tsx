@@ -1,6 +1,8 @@
 import { useMemo, useState } from 'react';
-import { Building2, Layers3, Users } from 'lucide-react';
-import type { BoardContextType } from '../store/boardStore';
+import { Building2, Layers3, Sparkles, Users } from 'lucide-react';
+import type { BoardContextType, BoardMeta } from '../store/boardStore';
+import { BoardMetaFields } from './BoardMetaFields';
+import { normalizeBoardMeta } from '../utils/boardMeta';
 import { getBoardTypeOptions, getDefaultBoardType, getDefaultColumnsForBoardType, isSupportedBoardType, type SupportedBoardType } from '../utils/boardPresets';
 
 interface CreateBoardDialogProps {
@@ -9,12 +11,15 @@ interface CreateBoardDialogProps {
     currentTeamId: string | null;
     initialBoardType?: SupportedBoardType | null;
     onClose: () => void;
+    /** Cierra este diálogo y abre «Crear desde Markdown». */
+    onOpenMarkdown?: () => void;
     onConfirm: (payload: {
         title: string;
         contextType: BoardContextType;
         boardType: SupportedBoardType;
         organizationId: string | null;
         teamId: string | null;
+        meta?: BoardMeta;
     }) => void;
 }
 
@@ -30,6 +35,7 @@ export function CreateBoardDialog({
     currentTeamId,
     initialBoardType,
     onClose,
+    onOpenMarkdown,
     onConfirm,
 }: CreateBoardDialogProps) {
     const contextType = useMemo(
@@ -37,6 +43,7 @@ export function CreateBoardDialog({
         [currentOrganizationId, currentTeamId],
     );
     const [title, setTitle] = useState('');
+    const [meta, setMeta] = useState<BoardMeta>({});
     const boardTypeOptions = useMemo(() => getBoardTypeOptions(contextType), [contextType]);
     const initialResolvedBoardType = useMemo(() => {
         if (isSupportedBoardType(initialBoardType) && boardTypeOptions.some((option) => option.value === initialBoardType)) {
@@ -78,6 +85,7 @@ export function CreateBoardDialog({
             boardType,
             organizationId: isProUser ? currentOrganizationId : null,
             teamId: isProUser ? currentTeamId : null,
+            meta: normalizeBoardMeta(meta),
         });
     };
 
@@ -138,6 +146,11 @@ export function CreateBoardDialog({
                             ))}
                         </select>
 
+                        <div className="mt-5">
+                            <p className="mb-3 text-xs font-semibold uppercase text-sub">Ficha (opcional)</p>
+                            <BoardMetaFields value={meta} onChange={setMeta} idPrefix="create-board-meta" />
+                        </div>
+
                         <div className="mt-5 rounded-2xl border border-line/60 bg-lme-surface/40 p-4">
                             <div className="flex items-center gap-2 text-sm font-semibold text-ink">
                                 <ContextIcon className="h-4 w-4 text-sky" />
@@ -188,6 +201,20 @@ export function CreateBoardDialog({
                         </div>
                     </section>
                 </div>
+
+                {onOpenMarkdown && (
+                    <button
+                        type="button"
+                        onClick={onOpenMarkdown}
+                        className="mt-5 flex w-full items-center gap-3 rounded-xl border border-vio/30 bg-vio/10 px-4 py-3 text-left transition-colors hover:bg-vio/15"
+                    >
+                        <Sparkles className="h-4 w-4 shrink-0 text-vio" />
+                        <span className="text-sm text-ink">
+                            <span className="font-bold">¿Ya tienes la sesión en Markdown?</span>{' '}
+                            <span className="text-sub">Créala desde el texto o el .md y ahórrate escribir las tareas.</span>
+                        </span>
+                    </button>
+                )}
 
                 <div className="mt-6 flex justify-end gap-3">
                     <button

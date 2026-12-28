@@ -367,7 +367,7 @@ export default function SharedBoardView() {
                 <div className="glass-panel p-8 rounded-2xl text-center max-w-md">
                     <div className="w-14 h-14 rounded-full border-2 border-mint/30 border-t-mint animate-spin mx-auto mb-4" />
                     <h2 className="text-xl font-bold text-ink mb-2">Buscando tablero</h2>
-                    <p className="text-sub">Estamos comprobando si este codigo existe en tu navegador o en Pasos Pro.</p>
+                    <p className="text-sub">Estamos comprobando si este código existe en tu navegador o en Pasos Pro.</p>
                 </div>
             </div>
         );

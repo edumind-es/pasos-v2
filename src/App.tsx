@@ -27,6 +27,7 @@ const WorkspaceHomeView = lazy(() => import('./pages/WorkspaceHomeView'));
 const PresentView = lazy(() => import('./pages/PresentView'));
 const SequenceView = lazy(() => import('./pages/SequenceView'));
 const TodayView = lazy(() => import('./pages/TodayView'));
+const HubAulaView = lazy(() => import('./pages/HubAulaView'));
 const AgendaView = lazy(() => import('./pages/AgendaView'));
 const TimelineView = lazy(() => import('./pages/TimelineView'));
 const ExecutiveDashboardView = lazy(() => import('./pages/ExecutiveDashboardView'));
@@ -89,7 +90,11 @@ function ProtectedRoute({ children }: { children: React.ReactNode }) {
     if (isBoardEmbed(location)) {
       return <EmbedAuthFallback />;
     }
-    return <Navigate to={`/login${location.search}`} replace />;
+    // Se conserva la búsqueda original (embed, board…) y se añade `next` para
+    // volver exactamente aquí tras entrar, incluida una intención como ?crear=markdown.
+    const params = new URLSearchParams(location.search);
+    params.set('next', `${location.pathname}${location.search}`);
+    return <Navigate to={`/login?${params.toString()}`} replace />;
   }
 
   return <>{children}</>;
@@ -171,6 +176,11 @@ function App() {
               <TodayView />
             </ProtectedRoute>
           } />
+          <Route path="/aula/hub" element={
+            <ProtectedRoute>
+              <HubAulaView />
+            </ProtectedRoute>
+          } />
           <Route path="/aula/agenda" element={
             <ProtectedRoute>
               <AgendaView />
@@ -196,12 +206,6 @@ function App() {
               <ExecutiveDashboardView />
             </ProtectedRoute>
           } />
-          <Route path="/present" element={<Navigate to="/aula/present" replace />} />
-          <Route path="/secuencia" element={<Navigate to="/aula/secuencia" replace />} />
-          <Route path="/hoy" element={<Navigate to="/aula/hoy" replace />} />
-          <Route path="/agenda" element={<Navigate to="/aula/agenda" replace />} />
-          <Route path="/timeline" element={<Navigate to="/aula/timeline" replace />} />
-          <Route path="/executive" element={<Navigate to="/organizacion/centro" replace />} />
           <Route path="*" element={<Navigate to="/" />} />
         </Routes>
 

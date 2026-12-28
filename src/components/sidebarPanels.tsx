@@ -1,4 +1,4 @@
-import { Activity, Building2, GraduationCap, Layers, MessageSquare, Mic2, Share2, Users, Zap } from 'lucide-react';
+import { Building2, GraduationCap, Layers, MessageSquare, Mic2, Zap } from 'lucide-react';
 
 export interface SidebarPanelDef {
     key: string;
@@ -18,28 +18,10 @@ export const CLASSROOM_SIDEBAR_PANELS: Omit<SidebarPanelDef, 'available'>[] = [
         icon: <Zap className="w-4 h-4" />,
     },
     {
-        key: 'teacher_insights',
+        key: 'teacher',
         label: 'Panel docente',
-        help: 'Métricas pedagógicas, enlace de alumno, actividad reciente y seguimiento individual.',
+        help: 'Resumen del tablero, seguimiento de cada alumno y actividad reciente.',
         icon: <GraduationCap className="w-4 h-4" />,
-    },
-    {
-        key: 'share_sync',
-        label: 'Compartir y sync',
-        help: 'Genera el enlace que tus alumnos usan para ver y completar las tareas del tablero.',
-        icon: <Share2 className="w-4 h-4" />,
-    },
-    {
-        key: 'learners',
-        label: 'Seguimiento del alumnado',
-        help: 'Ve quién completó, quién pide ayuda y lee las evidencias entregadas, alumno por alumno.',
-        icon: <Users className="w-4 h-4" />,
-    },
-    {
-        key: 'recent_activity',
-        label: 'Actividad reciente',
-        help: 'Historial de acciones del tablero: qué tarea se movió, quién la completó y cuándo.',
-        icon: <Activity className="w-4 h-4" />,
     },
 ];
 

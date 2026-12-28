@@ -16,7 +16,7 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useEffect } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { KeyRound, ArrowRight, Layout, AlertCircle, Sparkles } from 'lucide-react';
 import {
@@ -31,16 +31,25 @@ const STUDENT_ALIAS_KEY = 'pasos-student-alias';
 
 export default function AccessCodePage() {
     const [searchParams] = useSearchParams();
-    const [code, setCode] = useState(() => searchParams.get('code') ?? '');
+    const [code, setCode] = useState(() => normalizeShareCode(searchParams.get('code') ?? ''));
     const [error, setError] = useState<string | null>(null);
     const [isLoading, setIsLoading] = useState(false);
     const navigate = useNavigate();
+
+    // Enlace antiguo «/codigo?code=ABC-1234»: si el código es válido se abre
+    // el tablero directamente, sin pedir que se vuelva a teclear.
+    useEffect(() => {
+        const fromLink = normalizeShareCode(searchParams.get('code') ?? '');
+        if (fromLink && isValidShareCode(fromLink)) {
+            navigate(`/compartir/${fromLink}`, { replace: true });
+        }
+    }, [navigate, searchParams]);
 
     const handleAccessWithCode = useCallback(async (inputCode: string) => {
         const normalizedCode = normalizeShareCode(inputCode);
 
         if (!isValidShareCode(normalizedCode)) {
-            setError('El código debe tener formato ABC-1234');
+            setError('El código son tres letras y cuatro números, por ejemplo ABC-1234');
             logAppEvent({
                 type: 'student_code_invalid',
                 level: 'warning',
@@ -57,9 +66,6 @@ export default function AccessCodePage() {
             message: 'Se inició el acceso de alumnado con código compartido.',
             metadata: { code: normalizedCode },
         });
-
-        // Simulate a small delay for UX
-        await new Promise(resolve => setTimeout(resolve, 500));
 
         // El nombre del alumnado no se pide ni se guarda: se identifica por
         // una clave aleatoria y el docente ve un apodo calculado de ella.
@@ -92,18 +98,12 @@ export default function AccessCodePage() {
     }, [navigate]);
 
     const handleCodeChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-        let value = e.target.value.toUpperCase();
-
-        // Auto-format: add dash after 3 characters
-        if (value.length === 3 && !value.includes('-')) {
-            value = value + '-';
-        }
-
-        // Limit to 8 characters (ABC-1234)
-        if (value.length <= 8) {
-            setCode(value);
-            setError(null);
-        }
+        // Solo letras y números; el guión se coloca siempre tras las tres letras,
+        // así da igual que el alumno lo teclee o no.
+        const raw = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 7);
+        const value = raw.length > 3 ? `${raw.slice(0, 3)}-${raw.slice(3)}` : raw;
+        setCode(value);
+        setError(null);
     };
 
     const handleSubmit = (e: React.FormEvent) => {
@@ -198,8 +198,8 @@ export default function AccessCodePage() {
                             <div className="flex items-start gap-3 text-sm text-sub">
                                 <Sparkles className="w-4 h-4 mt-0.5 text-mint flex-shrink-0" />
                                 <p>
-                                    El código te permite abrir un tablero compartido y marcar tu progreso personal.
-                                    Si el tablero no vive en este navegador, Pasos intentará resolverlo desde el backend Pro.
+                                    El código te permite abrir el tablero de tu clase y marcar tu progreso.
+                                    No hace falta cuenta ni nombre.
                                 </p>
                             </div>
                         </div>

@@ -22,6 +22,7 @@ from app.models.board import Board
 from app.models.share import BoardShare
 from app.models.user import User
 from app.services.board_service import get_board_for_user
+from app.services.share_codes import normalize_code
 
 
 def utcnow() -> datetime:
@@ -67,7 +68,7 @@ def _evidence_entry_response(entry: dict) -> TaskEvidenceEntryDTO:
 
 
 def get_active_share_by_code(db: Session, code: str) -> BoardShare:
-    share = db.scalar(select(BoardShare).where(BoardShare.code == code.upper()))
+    share = db.scalar(select(BoardShare).where(BoardShare.code == normalize_code(code)))
     now = utcnow()
     if not share or coerce_utc(share.revoked_at) is not None or coerce_utc(share.expires_at) <= now:
         raise ApiError(404, "share_not_found", "Share code is invalid or expired")

@@ -28,6 +28,9 @@ describe('shareCode utilities', () => {
         });
 
         expect(normalizeShareCode(' abc-1234 ')).toBe('ABC-1234');
+        // Tecleado sin guión, como lo hace el alumnado
+        expect(normalizeShareCode('abc1234')).toBe('ABC-1234');
+        expect(normalizeShareCode('ABC 1234')).toBe('ABC-1234');
         expect(findSharedBoardByCode('abc-1234')?.boardId).toBe('board-1');
     });
 

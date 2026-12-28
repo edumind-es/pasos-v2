@@ -36,4 +36,5 @@ export * from './api/boards';
 export * from './api/documents';
 export * from './api/organizations';
 export * from './api/calendar';
+export * from './api/hub';
 export * from './api/analytics';

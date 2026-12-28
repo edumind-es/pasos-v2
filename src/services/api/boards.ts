@@ -2,10 +2,12 @@
  * Tableros Pro: sincronización, compartir con alumnado, seguimiento (insights),
  * asignaciones, comentarios y reuniones.
  */
-import type { Board } from '../../store/boardStore';
+import type { Board, BoardMeta } from '../../store/boardStore';
+import { normalizeBoardMeta } from '../../utils/boardMeta';
 import { PasosApiError, requestJson } from './http';
 import type {
     ProBoardCommentResponse,
+    ProBoardFicha,
     ProBoardInsightsResponse,
     ProBoardLearnerInsightResponse,
     ProBoardMeetingResponse,
@@ -17,6 +19,29 @@ import type {
     ShareActivityPayload,
     ShareActivityResponse,
 } from './types';
+
+function fichaToMeta(ficha: ProBoardFicha | null | undefined): BoardMeta | undefined {
+    if (!ficha) return undefined;
+    return normalizeBoardMeta({
+        subject: ficha.subject ?? undefined,
+        group: ficha.group ?? undefined,
+        scheduledFor: ficha.scheduled_for ?? undefined,
+        scheduledTime: ficha.scheduled_time ?? undefined,
+        unit: ficha.unit ?? undefined,
+    });
+}
+
+function metaToFicha(meta: BoardMeta | undefined): ProBoardFicha | null {
+    const clean = normalizeBoardMeta(meta);
+    if (!clean) return null;
+    return {
+        subject: clean.subject ?? null,
+        group: clean.group ?? null,
+        scheduled_for: clean.scheduledFor ?? null,
+        scheduled_time: clean.scheduledTime ?? null,
+        unit: clean.unit ?? null,
+    };
+}
 
 export function mapRemoteBoardToLocalBoard(remoteBoard: ProBoardResponse, ownerId: string): Board {
     return {
@@ -30,6 +55,7 @@ export function mapRemoteBoardToLocalBoard(remoteBoard: ProBoardResponse, ownerI
         remoteRole: remoteBoard.role,
         columns: remoteBoard.snapshot.columns,
         tasks: remoteBoard.snapshot.tasks,
+        meta: fichaToMeta(remoteBoard.metadata),
         createdAt: Date.parse(remoteBoard.created_at) || Date.now(),
     };
 }
@@ -92,12 +118,34 @@ export async function syncRemoteBoard(board: Board, options?: { preferCreate?: b
         team_id: board.teamId,
         context_type: board.contextType,
         board_type: board.boardType,
+        metadata: metaToFicha(board.meta),
     };
 
-    const createRemoteBoard = () => requestJson<ProBoardResponse>('/boards', {
-        method: 'POST',
-        body: JSON.stringify(payload),
-    });
+    const createRemoteBoard = async () => {
+        try {
+            return await requestJson<ProBoardResponse>('/boards', {
+                method: 'POST',
+                body: JSON.stringify(payload),
+            });
+        } catch (error) {
+            // Un tablero nuevo que heredó un equipo u organización donde no se
+            // puede crear se guarda como personal: mejor eso que perderlo.
+            const hasSharedContext = Boolean(board.organizationId || board.teamId);
+            if (!(error instanceof PasosApiError) || error.status !== 403 || !hasSharedContext) {
+                throw error;
+            }
+            return requestJson<ProBoardResponse>('/boards', {
+                method: 'POST',
+                body: JSON.stringify({
+                    ...payload,
+                    organization_id: null,
+                    team_id: null,
+                    context_type: 'personal',
+                    board_type: 'learning_sequence',
+                }),
+            });
+        }
+    };
 
     const updateRemoteBoard = () => requestJson<ProBoardResponse>(`/boards/${board.id}`, {
         method: 'PUT',
@@ -108,6 +156,7 @@ export async function syncRemoteBoard(board: Board, options?: { preferCreate?: b
             team_id: board.teamId,
             context_type: board.contextType,
             board_type: board.boardType,
+            metadata: metaToFicha(board.meta),
         }),
     });
 
@@ -126,12 +175,23 @@ export async function syncRemoteBoard(board: Board, options?: { preferCreate?: b
     }
 }
 
-export async function createRemoteShare(boardId: string): Promise<ProShareResponse> {
+/** Borra el tablero en el servidor; solo el propietario puede. Un 404 cuenta como hecho. */
+export async function deleteRemoteBoard(boardId: string): Promise<void> {
+    try {
+        await requestJson<void>(`/boards/${boardId}`, { method: 'DELETE' });
+    } catch (error) {
+        if (error instanceof PasosApiError && error.status === 404) return;
+        throw error;
+    }
+}
+
+/** Crea un código de clase; `ttlHours` entre 1 y 720 (el backend lo valida). */
+export async function createRemoteShare(boardId: string, ttlHours = 168): Promise<ProShareResponse> {
     return requestJson<ProShareResponse>(`/boards/${boardId}/share`, {
         method: 'POST',
         body: JSON.stringify({
             permission: 'viewer',
-            ttl_hours: 168,
+            ttl_hours: ttlHours,
             allow_anonymous: true,
         }),
     });

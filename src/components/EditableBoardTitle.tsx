@@ -4,9 +4,13 @@ import type { Board } from '../store/boardStore';
 interface Props {
     board: Board;
     onSave: (title: string) => void;
+    /** Clases de tamaño y color; por defecto, el estilo discreto de la cabecera. */
+    className?: string;
 }
 
-export function EditableBoardTitle({ board, onSave }: Props) {
+const DEFAULT_CLASSES = 'text-sm text-sub font-medium truncate max-w-[200px]';
+
+export function EditableBoardTitle({ board, onSave, className = DEFAULT_CLASSES }: Props) {
     const [isEditing, setIsEditing] = useState(false);
     const [draft, setDraft] = useState(board.title);
 
@@ -28,7 +32,7 @@ export function EditableBoardTitle({ board, onSave }: Props) {
                     if (e.key === 'Enter') handleSave();
                     if (e.key === 'Escape') { setDraft(board.title); setIsEditing(false); }
                 }}
-                className="text-sm text-ink bg-black/20 border border-line rounded-md px-2 py-1 max-w-[220px] focus:outline-none focus:border-mint"
+                className={`${className} bg-black/20 border border-line rounded-md px-2 py-1 w-full max-w-md focus:outline-none focus:border-mint`}
                 autoFocus
                 aria-label="Nombre del tablero"
             />
@@ -37,8 +41,9 @@ export function EditableBoardTitle({ board, onSave }: Props) {
 
     return (
         <button
+            type="button"
             onClick={() => { setDraft(board.title); setIsEditing(true); }}
-            className="text-sm text-sub font-medium truncate max-w-[200px] hover:text-ink transition-colors"
+            className={`${className} text-left hover:text-mint transition-colors`}
             title="Cambiar nombre del tablero"
         >
             {board.title}

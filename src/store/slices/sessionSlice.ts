@@ -100,6 +100,7 @@ export const createSessionSlice: StateCreator<AppState, [['zustand/persist', unk
         proSyncState: 'idle',
         lastProSyncAt: null,
         lastProSyncError: null,
+        proSyncFailures: [],
         currentOrganizationId: null,
         currentTeamId: null,
     }),

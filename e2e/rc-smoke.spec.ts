@@ -13,6 +13,12 @@ async function loginExpress(page: Page) {
     await page.getByRole('button', { name: 'Entrar sin Registro' }).click();
     await expect(page.getByRole('link', { name: 'Entrar en Pasos Aula' })).toBeVisible();
     await page.getByRole('link', { name: 'Entrar en Pasos Aula' }).click();
+    // Lo primero del aula es el horario; el Kanban se abre desde el menú «Vistas».
+    await expect(page.getByRole('table', { name: 'Horario semanal' })).toBeVisible();
+    await page.getByTitle('Cambiar de vista').click();
+    await page.getByRole('menu').getByRole('link', { name: 'Kanban' }).click();
+    // La barra es la misma en el hub y en el Kanban: se espera a un control que solo tiene el Kanban.
+    await expect(page.getByRole('button', { name: 'Crear desde Markdown' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Mis Tableros' })).toBeVisible();
 }
 
@@ -31,7 +37,8 @@ test('flujo RC: docente puede crear tablero desde plantilla y exportar informe',
     const firstTemplateCard = page.locator('article').first();
     await firstTemplateCard.getByRole('button', { name: 'Crear tablero' }).click();
 
-    await expect(page.getByRole('button', { name: 'Rutina de la mañana' })).toBeVisible();
+    // exact: el selector de tableros también lleva el título en su nombre accesible
+    await expect(page.getByRole('button', { name: 'Rutina de la mañana', exact: true })).toBeVisible();
 
     const reportDownload = page.waitForEvent('download');
     await page.getByTitle('Más opciones').click();
@@ -47,37 +54,29 @@ test('flujo RC: docente puede abrir centro de datos', async ({ page }) => {
     await page.getByTitle('Cuenta de usuario').click();
     await page.getByRole('button', { name: 'Centro de datos' }).click();
 
-    await expect(page.getByRole('dialog', { name: 'Centro de almacenamiento y observabilidad' })).toBeVisible();
+    await expect(page.getByRole('dialog', { name: 'Centro de datos' })).toBeVisible();
     await expect(page.getByText('Pasos guarda trabajo local en')).toBeVisible();
 });
 
-test('flujo RC: alumno accede con codigo local compartido', async ({ page }) => {
+test('flujo RC: compartir con la clase explica que requiere cuenta Pro gratuita', async ({ page }) => {
     await loginExpress(page);
 
+    // En móvil el botón sigue existiendo (solo icono); aquí lo buscamos por su nombre accesible.
     await page.getByRole('button', { name: 'Compartir', exact: true }).click();
-    const shareDialog = page.getByRole('heading', { name: 'Compartir Tablero' });
-    await expect(shareDialog).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Compartir con la clase' })).toBeVisible();
+    // Sin cuenta Pro no se genera ningún código: el que solo abría en este
+    // navegador confundía al docente con la clase delante.
+    await expect(page.locator('text=/[A-Z]{3}-\\d{4}/')).toHaveCount(0);
+    await expect(page.getByText(/cuenta Pro de EDUmind, gratuita/)).toBeVisible();
+    await expect(page.getByRole('button', { name: /Entrar con EDUmind Pro/ })).toBeVisible();
+});
 
-    const codeValue = (await page.locator('text=/[A-Z]{3}-\\d{4}/').first().textContent())?.trim();
-    expect(codeValue).toBeTruthy();
-
-    const studentPage = await page.context().newPage();
-    await prepareLocalApp(studentPage);
-    await studentPage.goto(`/codigo?code=${codeValue}`);
-
-    // No se le pide el nombre. Antes habia un campo "Alias del alumno/a" cuyo
-    // marcador de posicion era "Ej. Marta": invitaba al alumno a escribir su
-    // nombre, que acababa guardado en el servidor. Ya no existe.
-    await expect(studentPage.getByLabel(/alias/i)).toHaveCount(0);
-    await expect(studentPage.locator('main')).not.toContainText('Marta');
-
-    await studentPage.getByRole('button', { name: 'Acceder' }).click();
-
-    await expect(studentPage).toHaveURL(new RegExp(`/compartir/${codeValue}`));
-    await expect(studentPage.getByText(`Código: ${codeValue}`)).toBeVisible();
-    // El alumno ve un apodo calculado de su clave aleatoria: "Eres Lince 7".
-    await expect(studentPage.getByText(/Eres/)).toBeVisible();
-    await expect(studentPage.locator('main')).toContainText('Sin tareas');
-
-    await studentPage.close();
+test('flujo RC: la pagina de codigo repone el guion y rechaza codigos incompletos', async ({ page }) => {
+    await prepareLocalApp(page);
+    await page.goto('/codigo');
+    const caja = page.getByLabel('Código de Acceso');
+    await caja.fill('abc1234');
+    await expect(caja).toHaveValue('ABC-1234');
+    await caja.fill('ab12');
+    await expect(page.getByRole('button', { name: 'Acceder' })).toBeDisabled();
 });
