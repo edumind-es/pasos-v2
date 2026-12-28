@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
     AlertTriangle,
-    ArrowLeft,
     Building2,
     CircleDashed,
     Download,
@@ -11,8 +10,8 @@ import {
     RefreshCw,
     Users,
 } from 'lucide-react';
-import { Link, useNavigate } from 'react-router-dom';
-import { ViewNavHeader } from '../components/ViewNavHeader';
+import { useNavigate } from 'react-router-dom';
+import { AppHeader } from '../components/AppHeader';
 import {
     exportExecutiveDashboardCsv,
     getApiErrorMessage,
@@ -22,7 +21,7 @@ import {
     type ProTeamResponse,
 } from '../services/pasosApi';
 import { useStore } from '../store/boardStore';
-import { getBoardWorkspacePath, getWorkspaceRootPath } from '../utils/workspaceRoutes';
+import { getBoardWorkspacePath } from '../utils/workspaceRoutes';
 
 const PERIOD_OPTIONS = [
     { value: 14, label: '14 dias' },
@@ -222,13 +221,10 @@ export default function ExecutiveDashboardView() {
 
     if (!isProUser) {
         return (
-            <div className="min-h-screen bg-lme-background px-4 py-6 text-lme-text sm:px-6 xl:px-8">
-                <div className="mx-auto max-w-5xl">
-                    <Link to={getWorkspaceRootPath('organization')} className="inline-flex items-center gap-2 text-sub transition-colors hover:text-ink">
-                        <ArrowLeft className="h-4 w-4" />
-                        Volver al tablero
-                    </Link>
-                    <section className="mt-8 rounded-3xl border border-lme-border bg-lme-surface-alt/85 p-8">
+            <div className="min-h-screen bg-lme-background text-lme-text">
+                <AppHeader workspaceMode="organization" currentView="centro" />
+                <div className="mx-auto max-w-5xl px-4 pb-6 sm:px-6 xl:px-8">
+                    <section className="mt-2 rounded-3xl border border-lme-border bg-lme-surface-alt/85 p-8">
                         <p className="text-xs font-bold uppercase tracking-wide text-sub">Panel ejecutivo · Pasos Claustro</p>
                         <h1 className="mt-2 text-3xl font-black text-ink">Disponible en Pasos Pro</h1>
                         <p className="mt-3 max-w-2xl text-sm text-sub">
@@ -243,16 +239,12 @@ export default function ExecutiveDashboardView() {
 
     return (
         <div className="min-h-screen bg-lme-background text-lme-text">
-            <ViewNavHeader breadcrumb="Panel ejecutivo" workspaceMode="organization" />
+            <AppHeader workspaceMode="organization" currentView="centro" />
             <div className="px-4 pb-6 sm:px-6 xl:px-8">
             <div className="mx-auto max-w-[1500px]">
                 <header className="mb-6 flex flex-col gap-4 xl:flex-row xl:items-start xl:justify-between">
                     <div>
-                        <Link to={getWorkspaceRootPath('organization')} className="inline-flex items-center gap-2 text-sub transition-colors hover:text-ink">
-                            <ArrowLeft className="h-4 w-4" />
-                            Volver al tablero
-                        </Link>
-                        <p className="mt-4 text-xs font-bold uppercase tracking-wide text-sub">Centro · Lectura transversal</p>
+                        <p className="pt-2 text-xs font-bold uppercase tracking-wide text-sub">Centro · Lectura transversal</p>
                         <h1 className="mt-1 text-3xl font-black text-ink">Panel ejecutivo del centro</h1>
                         <p className="mt-2 max-w-3xl text-sm text-sub">
                             Detecta cuellos de botella, documentos pendientes, hitos vencidos y progreso por proyecto sin

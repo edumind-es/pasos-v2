@@ -19,6 +19,7 @@
 import { useMemo, useRef, useState } from 'react';
 import { Sparkles, X, Image as ImageIcon, Loader2, FileText, Upload, CalendarClock } from 'lucide-react';
 import { useStore, type Board } from '../store/boardStore';
+import type { BoardMeta } from '../store/types';
 import { parseInputToBoard } from '../utils/parsers';
 import { autoAssignPictogramsToTasks } from '../utils/arasaac';
 import {
@@ -31,7 +32,6 @@ import {
     dragCarriesFiles,
     pickSessionFile,
     readSessionFile,
-    SESSION_FILE_ACCEPT,
     SessionFileError,
 } from '../utils/sessionFile';
 
@@ -41,6 +41,8 @@ interface AIWizardModalProps {
     initialInput?: string;
     /** Nombre del archivo de origen, solo informativo. */
     initialFileName?: string;
+    /** Ficha que se impone a la del archivo (p. ej. el área sobre la que se soltó). */
+    initialMeta?: BoardMeta;
     workspaceContext?: {
         organizationId?: string | null;
         teamId?: string | null;
@@ -54,7 +56,7 @@ const LAYOUT_OPTIONS: { value: SessionLayout; title: string; hint: string }[] = 
     { value: 'kanban', title: 'Kanban de ejecución', hint: 'Todo en «Por hacer» para irlo moviendo en clase' },
 ];
 
-export default function AIWizardModal({ onClose, initialInput, initialFileName, workspaceContext }: AIWizardModalProps) {
+export default function AIWizardModal({ onClose, initialInput, initialFileName, initialMeta, workspaceContext }: AIWizardModalProps) {
     const { importBoard, currentUser } = useStore();
     const [input, setInput] = useState(initialInput ?? '');
     const [fileName, setFileName] = useState<string | null>(initialFileName ?? null);
@@ -109,11 +111,13 @@ export default function AIWizardModal({ onClose, initialInput, initialFileName, 
         // 1. Plantilla de sesión → tablero estructurado; si no, el lector genérico.
         let board;
         let pictogramTerms: Record<string, string> = {};
+        let pictogramIds: Record<string, number[]> = {};
 
         if (session) {
             const result = sessionToBoard(session, layout);
             board = result.board;
             pictogramTerms = result.pictogramTerms;
+            pictogramIds = result.pictogramIds;
         } else {
             const { board: parsed, error: parseError } = parseInputToBoard(input);
             if (parseError || !parsed?.tasks) {
@@ -135,6 +139,7 @@ export default function AIWizardModal({ onClose, initialInput, initialFileName, 
         if (usePictograms) {
             await autoAssignPictogramsToTasks(board.tasks, {
                 termFor: task => (task.id ? pictogramTerms[task.id] : undefined),
+                idsFor: task => (task.id ? pictogramIds[task.id] : undefined),
             });
         }
 
@@ -159,6 +164,10 @@ export default function AIWizardModal({ onClose, initialInput, initialFileName, 
             remoteRole: currentUser?.mode === 'pro' ? 'owner' : board.remoteRole,
             assignedTo: [],
         };
+        // La ficha del archivo se respeta (fecha, grupo…) salvo lo que imponga el contexto, como el área.
+        if (initialMeta || board.meta) {
+            finalBoard.meta = { ...board.meta, ...initialMeta };
+        }
 
         importBoard(finalBoard);
         setProcessing(false);
@@ -177,8 +186,8 @@ export default function AIWizardModal({ onClose, initialInput, initialFileName, 
                             <Sparkles className="w-5 h-5 text-white" />
                         </div>
                         <div>
-                            <h2 className="text-xl font-bold text-white">Asistente Mágico</h2>
-                            <p className="text-xs text-sub">Crea un tablero desde un texto o desde tu sesión en Markdown</p>
+                            <h2 className="text-xl font-bold text-white">Crear tablero desde Markdown</h2>
+                            <p className="text-xs text-sub">Pega la sesión que te ha generado la IA, sube el .md o escribe una lista de pasos</p>
                         </div>
                     </div>
                     <button onClick={onClose} className="text-sub hover:text-white transition-colors p-1" aria-label="Cerrar">
@@ -225,7 +234,8 @@ export default function AIWizardModal({ onClose, initialInput, initialFileName, 
                             <input
                                 ref={fileInputRef}
                                 type="file"
-                                accept={SESSION_FILE_ACCEPT}
+                                /* Sin «accept»: iPadOS filtra por tipo y deja los .md en gris.
+                                   readSessionFile ya valida extensión y tamaño. */
                                 className="sr-only"
                                 onChange={async e => {
                                     await loadFile(e.target.files?.[0] ?? null);

@@ -27,8 +27,6 @@ export const SESSION_FILE_EXTENSIONS = ['.md', '.markdown', '.txt', '.text'] as 
 /** Tope de tamaño: una sesión de aula nunca pesa esto. */
 export const SESSION_FILE_MAX_BYTES = 512 * 1024;
 
-export const SESSION_FILE_ACCEPT = SESSION_FILE_EXTENSIONS.join(',');
-
 export interface SessionFileResult {
     content: string;
     fileName: string;

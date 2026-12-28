@@ -55,6 +55,14 @@ def test_cubre_las_demas_operaciones_que_rompen(tmp_path: Path, operacion: str) 
     assert len(operaciones_destructivas(_escribir(tmp_path, cuerpo))) == 1
 
 
+def test_no_cuenta_el_downgrade_que_deshace_un_create_table(tmp_path: Path) -> None:
+    cuerpo = (
+        'def upgrade() -> None:\n    op.create_table("hub", sa.Column("id", sa.String()))\n\n\n'
+        'def downgrade() -> None:\n    op.drop_table("hub")\n'
+    )
+    assert operaciones_destructivas(_escribir(tmp_path, cuerpo)) == []
+
+
 def test_la_migracion_real_que_quito_el_nombre_del_alumnado_esta_marcada() -> None:
     real = (
         Path(__file__).resolve().parents[1]

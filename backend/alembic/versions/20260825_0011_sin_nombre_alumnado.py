@@ -16,9 +16,11 @@ volver a rellenarse es una tentación, y aquí no hay datos que migrar.
 Revision ID: 20260825_0011
 Revises: 20260516_0010
 """
+
 from __future__ import annotations
 
 import sqlalchemy as sa
+
 from alembic import op
 
 revision = "20260825_0011"
@@ -31,10 +33,7 @@ def upgrade() -> None:
     op.drop_column("share_learner_progress", "learner_label")
     # Los eventos de actividad del alumnado tambien llevaban el nombre en
     # actor_label. Se vacia lo existente; el codigo ya no lo escribe.
-    op.execute(
-        "UPDATE board_activity_events SET actor_label = NULL "
-        "WHERE actor_type = 'student'"
-    )
+    op.execute("UPDATE board_activity_events SET actor_label = NULL WHERE actor_type = 'student'")
 
 
 def downgrade() -> None:

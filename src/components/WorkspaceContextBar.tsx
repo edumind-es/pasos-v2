@@ -573,7 +573,9 @@ export function WorkspaceContextBar({
             {deleteTarget && (
                 <ConfirmDeleteDialog
                     kind={deleteTarget.kind}
-                    name={deleteTarget.name}
+                    kindPlural={deleteTarget.kind === 'organización' ? 'organizaciones' : 'equipos'}
+                    names={[deleteTarget.name]}
+                    recoverable
                     warning={deleteTarget.kind === 'organización'
                         ? 'Sus equipos y todos sus tableros se archivarán (no se borran): recuperables durante 30 días. Los miembros perderán el acceso.'
                         : 'Sus tableros se archivarán (no se borran): recuperables durante 30 días desde la papelera del centro. Los miembros perderán el acceso al equipo.'}

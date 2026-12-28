@@ -55,7 +55,7 @@ Menú **Herramientas** de la barra superior:
 - **Plantillas**: rutina de la mañana, bloque de aula estructurada y sesión de lenguaje y
   comunicación, listas para crear un tablero nuevo. Cualquier tablero puede guardarse como
   plantilla personalizada y duplicarse para otro grupo.
-- **Asistente IA**: pega una lista, un guion o un Markdown y Pasos lo convierte en tareas.
+- **Crear desde Markdown** (botón morado del tablero): pega la sesión generada con IA, sube el .md o escribe una lista y Pasos la convierte en tablero.
   A pesar del nombre, **no usa ningún modelo de IA**: es un analizador de texto que corre
   en tu navegador. Solo los títulos de las tareas se envían a ARASAAC para buscar
   pictogramas; no escribas nombres de alumnos en los títulos si no quieres que salgan de

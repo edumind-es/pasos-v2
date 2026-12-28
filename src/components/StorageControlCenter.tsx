@@ -166,7 +166,7 @@ export function StorageControlCenter({ onClose }: StorageControlCenterProps) {
                 <div className="flex flex-col gap-4 border-b border-line/50 pb-5 lg:flex-row lg:items-start lg:justify-between">
                     <div>
                         <p className="text-xs font-bold uppercase tracking-wide text-sub">Centro de almacenamiento</p>
-                        <h2 id="storage-center-title" className="mt-1 text-2xl font-black text-ink">Centro de almacenamiento y observabilidad</h2>
+                        <h2 id="storage-center-title" className="mt-1 text-2xl font-black text-ink">Centro de datos</h2>
                         <p className="mt-2 max-w-3xl text-sm text-sub">
                             Pasos guarda trabajo local en `localStorage`, usa `sessionStorage` para la sesión Pro y emplea cachés PWA para trabajo offline. Aquí puedes auditar esos datos y limpiarlos sin inspección manual del navegador.
                         </p>

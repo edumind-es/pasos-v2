@@ -307,3 +307,55 @@ def test_create_share_rejects_anonymous_team_board_sharing(db_session: Session) 
         )
 
     assert excinfo.value.code == "share_anonymous_forbidden"
+
+
+def test_share_code_has_classroom_format_and_direct_link(db_session: Session) -> None:
+    """El código se dicta en clase: ABC-1234, y el enlace abre el tablero sin volver a teclearlo."""
+    import re
+
+    teacher, board = create_teacher_with_board(db_session)
+
+    created = create_share(
+        db_session,
+        board.id,
+        teacher,
+        ShareCreateRequest(permission="viewer", ttl_hours=24, allow_anonymous=True),
+    )
+
+    assert re.fullmatch(r"[A-HJ-NP-Z]{3}-\d{4}", created.code)
+    assert created.url.endswith(f"/compartir/{created.code}")
+
+
+def test_resolve_share_accepts_code_without_dash_or_in_lowercase(db_session: Session) -> None:
+    """Un alumno que teclea «abc1234» sin guion debe entrar igual."""
+    teacher, board = create_teacher_with_board(db_session)
+    created = create_share(
+        db_session,
+        board.id,
+        teacher,
+        ShareCreateRequest(permission="viewer", ttl_hours=24, allow_anonymous=True),
+    )
+
+    payload = resolve_share(db_session, created.code.replace("-", "").lower())
+
+    assert payload.code == created.code
+
+
+def test_record_share_activity_accepts_code_without_dash(db_session: Session) -> None:
+    """La actividad del alumno usa la misma normalización del código que la resolución."""
+    teacher, board = create_teacher_with_board(db_session)
+    created = create_share(
+        db_session,
+        board.id,
+        teacher,
+        ShareCreateRequest(permission="viewer", ttl_hours=24, allow_anonymous=True),
+    )
+    resolve_share(db_session, created.code)
+
+    progress = record_share_activity(
+        db_session,
+        created.code.replace("-", "").lower(),
+        ShareActivityRequest(learner_key="learner-sin-guion", event_type="accessed"),
+    )
+
+    assert progress.code == created.code

@@ -7,7 +7,13 @@ from uuid import uuid4
 from sqlalchemy import and_, delete, desc, false, or_, select
 from sqlalchemy.orm import Session
 
-from app.api.v1.dtos import BoardCreateRequest, BoardResponse, BoardSnapshotDTO, BoardUpdateRequest
+from app.api.v1.dtos import (
+    BoardCreateRequest,
+    BoardFichaDTO,
+    BoardResponse,
+    BoardSnapshotDTO,
+    BoardUpdateRequest,
+)
 from app.core.errors import ApiError
 from app.models.board import Board
 from app.models.membership import BoardMembership
@@ -74,6 +80,39 @@ def _validate_board_snapshot(snapshot: BoardSnapshotDTO) -> None:
         visit(task_id)
 
 
+FICHA_KEY = "ficha"
+
+
+def _ficha_from(board: Board) -> BoardFichaDTO | None:
+    """La ficha vive dentro de la columna JSON `metadata`, junto a `origin_mode`."""
+    raw = (board.metadata_json or {}).get(FICHA_KEY)
+    if not raw:
+        return None
+    return BoardFichaDTO.model_validate(raw)
+
+
+def _ficha_to_json(ficha: BoardFichaDTO | None) -> dict | None:
+    if ficha is None:
+        return None
+    data = ficha.model_dump(mode="json", exclude_none=True)
+    return data or None
+
+
+def _store_ficha(board: Board, ficha: BoardFichaDTO | None) -> bool:
+    """Guarda la ficha y devuelve si cambió algo."""
+    current = (board.metadata_json or {}).get(FICHA_KEY)
+    incoming = _ficha_to_json(ficha)
+    if current == incoming:
+        return False
+    metadata = dict(board.metadata_json or {})
+    if incoming is None:
+        metadata.pop(FICHA_KEY, None)
+    else:
+        metadata[FICHA_KEY] = incoming
+    board.metadata_json = metadata
+    return True
+
+
 def _board_response(board: Board, role: str) -> BoardResponse:
     return BoardResponse(
         id=board.id,
@@ -84,6 +123,7 @@ def _board_response(board: Board, role: str) -> BoardResponse:
         context_type=board.context_type,
         board_type=board.board_type,
         snapshot=BoardSnapshotDTO.model_validate(board.snapshot),
+        metadata=_ficha_from(board),
         role=role,
         created_at=board.created_at,
         updated_at=board.updated_at,
@@ -300,6 +340,7 @@ def create_board(db: Session, user: User, payload: BoardCreateRequest) -> BoardR
             existing_board.board_type = context["board_type"]
             existing_board.title = payload.title
             existing_board.snapshot = payload.snapshot.model_dump(mode="json")
+            _store_ficha(existing_board, payload.metadata)
             db.commit()
             db.refresh(existing_board)
             return _board_response(existing_board, role)
@@ -315,6 +356,7 @@ def create_board(db: Session, user: User, payload: BoardCreateRequest) -> BoardR
         snapshot=payload.snapshot.model_dump(mode="json"),
         metadata_json={"origin_mode": "pro"},
     )
+    _store_ficha(board, payload.metadata)
     membership = BoardMembership(
         id=str(uuid4()),
         board_id=board.id,
@@ -364,7 +406,9 @@ def update_board(
     title_unchanged = board.title == payload.title
     snapshot_unchanged = _snapshot_hash(board.snapshot or {}) == _snapshot_hash(incoming_snapshot)
 
-    if title_unchanged and snapshot_unchanged and not context_changed:
+    ficha_changed = _store_ficha(board, payload.metadata)
+
+    if title_unchanged and snapshot_unchanged and not context_changed and not ficha_changed:
         return _board_response(board, role)
 
     board.title = payload.title
@@ -381,3 +425,7 @@ def delete_board(db: Session, board_id: str, user: User) -> None:
     db.execute(delete(BoardMembership).where(BoardMembership.board_id == board.id))
     db.delete(board)
     db.commit()
+
+
+# Alias público: los endpoints lo usan para no construir la respuesta a mano.
+board_response = _board_response

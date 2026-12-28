@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useState } from 'react';
-import { AlertTriangle, ArrowLeft, CalendarRange, ChevronLeft, ChevronRight, Download, Network, Users } from 'lucide-react';
-import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { ViewNavHeader } from '../components/ViewNavHeader';
+import { AlertTriangle, CalendarRange, ChevronLeft, ChevronRight, Download, Network, Users } from 'lucide-react';
+import { useLocation, useNavigate } from 'react-router-dom';
+import { AppHeader } from '../components/AppHeader';
 import { getApiErrorMessage, getTimelineOverview, type ProTimelineOverviewResponse } from '../services/pasosApi';
 import { useStore, type Board } from '../store/boardStore';
 import { buildTimelineOverview, type TimelineAlert, type TimelineCapacity, type TimelineItem, type TimelineOverview } from '../utils/timeline';
-import { getBoardWorkspacePath, getWorkspaceModeFromPath, getWorkspaceRootPath } from '../utils/workspaceRoutes';
+import { getBoardWorkspacePath, getWorkspaceModeFromPath } from '../utils/workspaceRoutes';
 
 function normalizeRemoteOverview(payload: ProTimelineOverviewResponse): TimelineOverview {
     return {
@@ -338,15 +338,11 @@ export default function TimelineView() {
 
     return (
         <div className="min-h-screen bg-lme-background text-lme-text">
-            <ViewNavHeader breadcrumb="Cronograma" workspaceMode={workspaceMode} />
+            <AppHeader workspaceMode={workspaceMode} currentView="timeline" />
             <div className="px-4 pb-6 sm:px-6 xl:px-8">
                 <div className="mx-auto max-w-[1500px]">
                     <header className="mb-6 border-b-2 border-ink pb-5 pt-2">
-                        <Link to={getWorkspaceRootPath(workspaceMode)} className="inline-flex items-center gap-2 text-sub transition-colors hover:text-ink">
-                            <ArrowLeft className="h-4 w-4" />
-                            Volver al tablero
-                        </Link>
-                        <p className="mt-4 font-mono text-[11px] uppercase tracking-[0.14em] text-fisico">Cronograma y diagrama Gantt</p>
+                        <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-fisico">Cronograma y diagrama Gantt</p>
                         <h1 className="mt-1 text-3xl font-black text-ink">Cronograma del workspace</h1>
                         <p className="mt-2 max-w-2xl text-sm text-sub">
                             Visualiza dependencias, hitos, capacidad y retrasos sin salir de Pasos.

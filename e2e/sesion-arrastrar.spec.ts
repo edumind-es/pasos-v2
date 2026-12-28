@@ -42,6 +42,12 @@ async function loginExpress(page: Page) {
     await page.goto('/login');
     await page.getByRole('button', { name: 'Entrar sin Registro' }).click();
     await page.getByRole('link', { name: 'Entrar en Pasos Aula' }).click();
+    // Lo primero del aula es el horario; el Kanban se abre desde el menú «Vistas».
+    await expect(page.getByRole('table', { name: 'Horario semanal' })).toBeVisible();
+    await page.getByTitle('Cambiar de vista').click();
+    await page.getByRole('menu').getByRole('link', { name: 'Kanban' }).click();
+    // La barra es la misma en el hub y en el Kanban: se espera a un control que solo tiene el Kanban.
+    await expect(page.getByRole('button', { name: 'Crear desde Markdown' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Mis Tableros' })).toBeVisible();
 }
 
@@ -88,8 +94,8 @@ test('arrastrar la sesión sobre el tablero crea las columnas por fases', async 
 test('elegir el archivo en el asistente permite la disposición kanban', async ({ page }) => {
     await loginExpress(page);
 
-    await page.getByTitle('Más opciones').click();
-    await page.getByRole('button', { name: /Asistente/i }).click();
+    // Botón primario de la cabecera: ya no hay que buscarlo en «Más opciones».
+    await page.getByRole('button', { name: 'Crear desde Markdown' }).click();
 
     await page.locator('input[type="file"]').setInputFiles({
         name: 'sesion-lunes.md',

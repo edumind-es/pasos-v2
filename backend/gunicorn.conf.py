@@ -1,7 +1,6 @@
 import multiprocessing
 import os
 
-
 bind = os.getenv("PASOS_GUNICORN_BIND", "127.0.0.1:9150")
 workers = int(os.getenv("PASOS_GUNICORN_WORKERS", str(max(2, multiprocessing.cpu_count() // 2))))
 worker_class = "uvicorn.workers.UvicornWorker"
@@ -16,4 +15,3 @@ errorlog = "-"
 capture_output = True
 loglevel = os.getenv("PASOS_LOG_LEVEL", "info").lower()
 proc_name = "pasos-api"
-

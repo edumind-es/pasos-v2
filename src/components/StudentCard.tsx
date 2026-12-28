@@ -27,6 +27,10 @@ interface StudentCardProps {
     canMovePrev: boolean;
     canMoveNext: boolean;
     isCompletedColumn?: boolean;
+    /** Modo selección múltiple: tocar la tarjeta la marca en vez de ampliarla */
+    selectable?: boolean;
+    selected?: boolean;
+    onToggleSelect?: () => void;
 }
 
 export function StudentCard({
@@ -35,7 +39,10 @@ export function StudentCard({
     onExpand,
     canMovePrev,
     canMoveNext,
-    isCompletedColumn = false
+    isCompletedColumn = false,
+    selectable = false,
+    selected = false,
+    onToggleSelect,
 }: StudentCardProps) {
     const [swipeState, setSwipeState] = useState<{ startX: number; currentX: number } | null>(null);
     const cardRef = useRef<HTMLDivElement>(null);
@@ -80,15 +87,18 @@ export function StudentCard({
             onTouchStart={handleTouchStart}
             onTouchMove={handleTouchMove}
             onTouchEnd={handleTouchEnd}
-            onClick={onExpand}
+            onClick={selectable ? onToggleSelect : onExpand}
+            aria-pressed={selectable ? selected : undefined}
             className={`
                 relative glass-card p-8 rounded-2xl shadow-lg 
                 border-2 transition-all duration-200 cursor-pointer
                 touch-manipulation select-none
                 min-h-[140px]
-                ${isCompletedColumn
-                    ? 'border-green-500/50 bg-green-500/5'
-                    : 'border-transparent hover:border-sky/50'
+                ${selected
+                    ? 'border-mint bg-mint/10'
+                    : isCompletedColumn
+                        ? 'border-green-500/50 bg-green-500/5'
+                        : 'border-transparent hover:border-sky/50'
                 }
             `}
             style={{
@@ -98,6 +108,16 @@ export function StudentCard({
                 fontFamily: 'var(--user-font-family, "Comic Neue", cursive)',
             }}
         >
+            {/* Casilla de selección múltiple */}
+            {selectable && (
+                <span
+                    aria-hidden="true"
+                    className={`absolute right-4 top-4 flex h-9 w-9 items-center justify-center rounded-full border-2 shadow ${selected ? 'border-mint bg-mint text-white' : 'border-line bg-black/30 text-transparent'}`}
+                >
+                    <Check className="h-5 w-5" />
+                </span>
+            )}
+
             {/* Main content */}
             <div className="flex items-start gap-4">
                 {/* Large pictogram/icon */}

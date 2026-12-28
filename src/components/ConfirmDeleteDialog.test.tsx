@@ -4,62 +4,65 @@ import { describe, expect, it, vi } from 'vitest';
 import { ConfirmDeleteDialog } from './ConfirmDeleteDialog';
 
 /**
- * La etiqueta que pide escribir el nombre va en versalitas por CSS, asi que
- * una organizacion llamada "Personal" se lee en pantalla como "PERSONAL".
- * Cuando la comparacion distinguia mayusculas, quien escribia justo lo que
- * leia no conseguia activar el boton: la organizacion no habia forma de
- * eliminarla.
+ * Una sola palabra, ELIMINAR, habilita el borrado: antes había que teclear
+ * el nombre completo de la organización, y con varios tableros eso eran
+ * tantos diálogos idénticos como tableros.
  */
-function montar(name: string, onConfirm = vi.fn()) {
+function montar(names: string[], onConfirm = vi.fn(), recoverable = false) {
     render(
         <ConfirmDeleteDialog
-            kind="organización"
-            name={name}
+            kind="tablero"
+            names={names}
             warning="Se archivará."
+            recoverable={recoverable}
             onCancel={vi.fn()}
             onConfirm={onConfirm}
         />
     );
     return {
         onConfirm,
-        caja: screen.getByPlaceholderText('Nombre exacto'),
-        boton: screen.getByRole('button', { name: /eliminar definitivamente/i }),
+        caja: screen.getByLabelText(/escribe/i),
+        boton: screen.getByRole('button', { name: /^eliminar/i }),
     };
 }
 
 describe('ConfirmDeleteDialog', () => {
     it('arranca con el botón deshabilitado', () => {
-        const { boton } = montar('Personal');
+        const { boton } = montar(['Rutina de la mañana']);
         expect(boton).toBeDisabled();
     });
 
-    it('acepta el nombre tal cual', async () => {
-        const { caja, boton } = montar('Personal');
-        await userEvent.type(caja, 'Personal');
+    it('se habilita al escribir ELIMINAR, en cualquier combinación de mayúsculas', async () => {
+        const { caja, boton } = montar(['Rutina de la mañana']);
+        await userEvent.type(caja, 'eliminar');
         expect(boton).toBeEnabled();
     });
 
-    it('acepta el nombre en mayúsculas, que es como lo pinta la etiqueta', async () => {
-        const { caja, boton } = montar('Personal');
-        await userEvent.type(caja, 'PERSONAL');
-        expect(boton).toBeEnabled();
-    });
-
-    it('tolera espacios sobrantes al copiar y pegar', async () => {
-        const { caja, boton } = montar('CEIP Exemplo 2026');
-        await userEvent.type(caja, '  ceip exemplo 2026  ');
-        expect(boton).toBeEnabled();
-    });
-
-    it('sigue rechazando un nombre que no es el suyo', async () => {
-        const { caja, boton } = montar('Personal');
-        await userEvent.type(caja, 'Persona');
+    it('rechaza el nombre del elemento: ya no es lo que se pide', async () => {
+        const { caja, boton } = montar(['Rutina de la mañana']);
+        await userEvent.type(caja, 'Rutina de la mañana');
         expect(boton).toBeDisabled();
     });
 
-    it('muestra el nombre real, sin forzarlo a mayúsculas', () => {
-        montar('Personal');
-        const etiqueta = screen.getByText('Personal', { selector: 'span' });
-        expect(etiqueta.className).toContain('normal-case');
+    it('confirma con Enter cuando la palabra es correcta', async () => {
+        const { caja, onConfirm } = montar(['Rutina de la mañana']);
+        await userEvent.type(caja, 'ELIMINAR{Enter}');
+        expect(onConfirm).toHaveBeenCalledTimes(1);
+    });
+
+    it('con varios nombres lista todos y pide la palabra una sola vez', async () => {
+        const { caja, boton, onConfirm } = montar(['Tablero A', 'Tablero B', 'Tablero C']);
+        expect(screen.getByRole('heading', { name: 'Eliminar 3 tableros' })).toBeInTheDocument();
+        expect(screen.getByText('· Tablero B')).toBeInTheDocument();
+        await userEvent.type(caja, 'ELIMINAR');
+        expect(boton).toHaveTextContent('Eliminar 3');
+        await userEvent.click(boton);
+        expect(onConfirm).toHaveBeenCalledTimes(1);
+    });
+
+    it('si es recuperable no habla de acción irreversible', () => {
+        montar(['Equipo de ciclo'], vi.fn(), true);
+        expect(screen.queryByText(/irreversible/i)).toBeNull();
+        expect(screen.getByText(/recuperable/i)).toBeInTheDocument();
     });
 });

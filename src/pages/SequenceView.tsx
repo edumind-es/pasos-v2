@@ -22,6 +22,7 @@ import { ChevronLeft, ChevronRight, Home, LayoutGrid, Minimize2, Monitor, Pause,
 import { useBoardStore, useStore, type Attachment, type Task } from '../store/boardStore';
 import { SoundMeter } from '../components/SoundMeter';
 import { getWorkspaceRootPath } from '../utils/workspaceRoutes';
+import { AppHeader } from '../components/AppHeader';
 
 type Orientation = 'horizontal' | 'vertical';
 
@@ -251,27 +252,27 @@ export default function SequenceView() {
 
     if (orderedTasks.length === 0) {
         return (
-            <div className="min-h-screen bg-lme-background text-lme-text flex items-center justify-center p-8">
+            <div className="min-h-screen bg-lme-background text-lme-text">
+                <AppHeader workspaceMode="classroom" currentView="secuencia" />
+                <div className="flex items-center justify-center p-8">
                 <div className="bg-lme-surface-alt border border-lme-border rounded-2xl p-8 text-center max-w-md">
                     <h2 className="text-xl font-bold text-ink mb-2">No hay pasos seleccionados</h2>
-                    <p className="text-sm text-sub mb-6">Vuelve al tablero, activa el modo seleccion y elige los pasos.</p>
+                    <p className="text-sm text-sub mb-6">Vuelve al tablero, activa el modo selección y elige los pasos.</p>
                     <Link to={getWorkspaceRootPath('classroom')} className="inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-line text-sub hover:text-ink hover:bg-white/5 transition-colors">
                         <Home className="w-4 h-4" />
                         Volver al tablero
                     </Link>
+                </div>
                 </div>
             </div>
         );
     }
 
     return (
-        <div className={`min-h-screen bg-lme-background text-lme-text flex flex-col font-sans ${kioskMode ? 'p-4' : 'px-6 py-6'}`}>
+        <div className={`min-h-screen bg-lme-background text-lme-text flex flex-col font-sans ${kioskMode ? 'p-4' : ''}`}>
+            {!kioskMode && <AppHeader workspaceMode="classroom" currentView="secuencia" />}
             {!kioskMode && (
-                <header className="flex flex-wrap items-center justify-between gap-4 mb-6">
-                    <Link to={getWorkspaceRootPath('classroom')} className="flex items-center gap-2 text-sub hover:text-white transition-colors min-h-[48px] px-3 rounded-xl hover:bg-white/5">
-                        <Home className="w-5 h-5" />
-                        <span className="text-sm font-medium">Volver</span>
-                    </Link>
+                <header className="flex flex-wrap items-center justify-between gap-4 mx-6 mt-4 mb-6">
                     <div>
                         <h1 className="text-2xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-mint to-sky">Secuencia de pasos</h1>
                         <p className="text-xs text-sub">{orderedTasks.length} pasos seleccionados</p>
@@ -304,7 +305,7 @@ export default function SequenceView() {
                 </button>
             )}
 
-            <div className={`flex-1 ${isHorizontal ? 'overflow-x-auto' : 'overflow-y-auto'} pb-6`}>
+            <div className={`flex-1 ${isHorizontal ? 'overflow-x-auto' : 'overflow-y-auto'} pb-6 ${kioskMode ? '' : 'px-6'}`}>
                 <div
                     className={`gap-10 ${isHorizontal ? 'flex flex-row min-w-max snap-x snap-mandatory' : 'flex flex-col max-w-6xl mx-auto'}`}
                 >

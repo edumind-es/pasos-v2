@@ -52,8 +52,16 @@ const FAQS_GENERAL: FAQItem[] = [
         answer: "El modo Express te permite entrar rápido sin registro externo. Los datos siguen siendo locales en este navegador y solo desaparecen si se borran los datos del sitio."
     },
     {
+        question: "¿Cómo comparto un tablero con mi clase?",
+        answer: "Pulsa «Compartir» en el tablero. Necesitas una cuenta Pro de EDUmind, que es gratuita: así el código (tres letras y cuatro números, tipo ABC-1234) se guarda en el servidor y funciona en cualquier tableta u ordenador del aula durante 7 días. El alumnado lo escribe en pasos.edumind.es/codigo, sin cuenta ni nombre."
+    },
+    {
         question: "¿Qué es el modo Pro?",
         answer: "Es el acceso conectado de Pasos. Permite iniciar sesión con cuenta real, usar la API del producto y generar códigos compartidos que ya pueden resolverse entre dispositivos."
+    },
+    {
+        question: "¿Por qué aparece «Sin sync» o «No perteneces a este equipo»?",
+        answer: "Cada tablero vive en un espacio: Aula (el tuyo), un equipo o el centro. Solo los miembros de un equipo, o la dirección, pueden crear tableros en él; así nadie mete contenido en el espacio de un equipo ajeno y lo de Aula nunca aparece en Claustro. Si un tablero nuevo no puede guardarse en un equipo, Pasos lo guarda en tu espacio personal para que no se pierda. Pasa el ratón por «Sin sync» para ver qué tablero falla y por qué."
     },
     {
         question: "¿Puedo instalar Pasos como aplicación?",
@@ -71,8 +79,8 @@ const FAQS_FEATURES: FAQItem[] = [
         answer: "Sí. Puedes añadir pictogramas ARASAAC (buscador integrado), imágenes locales (máx 500KB) y URLs de imágenes o videos (como YouTube)."
     },
     {
-        question: "¿Cómo funciona la 'IA / Magia'?",
-        answer: "Es un asistente que convierte texto en tableros. Puedes escribir una lista de pasos, o pegar instrucciones que te haya dado ChatGPT, y la app creará el tablero y buscará pictogramas automáticamente."
+        question: "¿Cómo funciona «Crear desde Markdown»?",
+        answer: "Es el botón morado del tablero. Pega la sesión que te ha generado ChatGPT, Claude o Gemini (o sube el archivo .md, o escribe una simple lista de pasos) y Pasos crea el tablero con sus columnas, tareas y pictogramas. En la pestaña «Prompts» de esta ayuda tienes las instrucciones para que la IA te devuelva la sesión en el formato que Pasos entiende."
     },
     {
         question: "¿Puedo cambiar el aspecto?",
@@ -99,9 +107,9 @@ const PROMPTS_GUIDE: PromptGuide[] = [
     },
     {
         title: "Nivel 3: Sesión de aula (archivo para arrastrar)",
-        description: "Pide la sesión en este formato, guárdala como .md y arrástrala sobre el tablero: Pasos la reconoce y crea Apertura, Núcleo, Cierre y Recordatorios.",
-        prompt: "Actúa como maestro/a. A partir de esta programación: [PEGAR PROGRAMACIÓN], genera la sesión en Markdown con esta estructura exacta:\n\n# {Día} {Fecha} · {Hora} · {Título de la sesión}\n## Secuencia\n- [ ] **Etiqueta corta (2 min)** — explicación de lo que se hace\n### Núcleo\n- [ ] ...\n## Accesibilidad\n- [ ] ...\n## Notas\n...\n\nLa etiqueta en negrita debe ser corta y concreta (es la que busca el pictograma); la explicación larga va después del guion.",
-        example: "# Lun 15/09 · 10:00 · Equilibrios\n## Secuencia\n- [ ] **Apertura (2 min)** — semáforo emocional: cada alumno coloca su marcador\n### Núcleo\n- [ ] Circuito de equilibrios por parejas"
+        description: "Pide la sesión en este formato, guárdala como .md y arrástrala sobre el tablero: Pasos crea Apertura, Núcleo, Cierre y Recordatorios, rellena la ficha (asignatura, grupo, fecha) para el hub de aula y fija los pictogramas. Especificación completa en docs/PLANTILLA_SESION.md.",
+        prompt: "Actúa como maestro/a de Primaria. A partir de esta programación: [PEGAR PROGRAMACIÓN], genera UNA sesión en Markdown siguiendo EXACTAMENTE la plantilla de sesión de Pasos v2.\n\nReglas obligatorias:\n1. Empieza con una cabecera YAML entre dos líneas --- con: asignatura, grupo, fecha (AAAA-MM-DD, con año), hora, unidad, objetivos (lista con '- ') y criterios.\n2. Después un título: # Día DD/MM · HH:MM · Título de la sesión\n3. Sección ## Secuencia: Apertura primero, ### Núcleo, y el cierre con una negrita que empiece por «Cierre».\n4. Cada paso: - [ ] **Etiqueta corta (N min)** {picto: término} — explicación. La etiqueta tiene de 1 a 4 palabras.\n5. El término de {picto: …} es UNA o DOS palabras: verbo en infinitivo (correr, saltar, recoger) o sustantivo concreto (pelota, banco, semáforo). Nunca abstracciones. Si sabes el ID de ARASAAC, pon el número.\n6. Debajo de cada paso del Núcleo, con sangría de dos espacios: - objetivo:, - apoyo: (medida DUA), - evidencia: (qué observa el docente) y, si procede, - siguiente:.\n7. ## Accesibilidad con 2-4 casillas y ## Notas con lo que se califica.\n8. Sin numeración, sin tablas, sin texto fuera de la estructura. Devuelve solo el Markdown.",
+        example: "---\nasignatura: Educación Física\ngrupo: 3.º A\nfecha: 2026-10-06\nunidad: UD 2 · Equilibrios\nobjetivos:\n  - Mantener el equilibrio 5 segundos\ncriterios: CE 3.2\n---\n# Mar 06/10 · 10:00 · Equilibrios\n## Secuencia\n- [ ] **Semáforo emocional (2 min)** {picto: semáforo} — cada alumno coloca su marcador\n### Núcleo\n- [ ] **Circuito de equilibrios (10 min)** {picto: equilibrio} — por parejas\n  - objetivo: Mantener el equilibrio 5 s\n  - apoyo: Pared como referencia\n  - evidencia: Foto en el banco sueco\n- [ ] **Cierre (2 min)** — semáforo de cierre"
     }
 ];
 
@@ -231,7 +239,7 @@ export function FAQ() {
                                 <div>
                                     <h3 className="text-xl font-bold text-white mb-2">Potencia Pasos con IA</h3>
                                     <p className="text-lme-text-secondary">
-                                        Pasos V2 tiene un "Asistente Mágico" capaz de entender listas y tableros complejos.
+                                        El botón «Crear desde Markdown» del tablero entiende listas y sesiones completas.
                                         Usa ChatGPT, Claude o Gemini con estos "Prompts" (instrucciones) para generar contenido pedagógico en segundos.
                                     </p>
                                 </div>

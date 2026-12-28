@@ -18,7 +18,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { User, ArrowRight, Shield, GraduationCap, Zap, AlertTriangle, Info, CheckCircle, KeyRound, Smartphone } from 'lucide-react';
+import { User, ArrowRight, Shield, GraduationCap, Zap, KeyRound, Smartphone } from 'lucide-react';
 import { useStore, type UserRole } from '../store/boardStore';
 import { generateSecureId } from '../utils/security';
 import {
@@ -41,8 +41,8 @@ export default function Login() {
 
     const [mode, setMode] = useState<'express' | 'identified' | 'pro'>('express');
     const [username, setUsername] = useState('');
-    const [role, setRole] = useState<UserRole>('student');
-    const [showWarning, setShowWarning] = useState(true);
+    // Toda sesión local es docente: el alumnado no inicia sesión, entra por /codigo.
+    const role: UserRole = 'teacher';
     const [proIntent, setProIntent] = useState<'login' | 'register'>('login');
     const [movilAbierto, setMovilAbierto] = useState(false);
     const [proEmail, setProEmail] = useState('');
@@ -156,7 +156,7 @@ export default function Login() {
     const handleExpressAccess = () => {
         // Generate anonymous user ID
         const anonymousId = `usuario-${generateSecureId().substring(0, 8)}`;
-        const user = login(anonymousId, 'student', { mode: 'express' });
+        const user = login(anonymousId, 'teacher', { mode: 'express' });
         logAppEvent({
             type: 'express_login_success',
             level: 'info',
@@ -399,14 +399,14 @@ export default function Login() {
                             {/* Formulario identificado */}
                             {mode === 'identified' && (
                                 <form onSubmit={handleIdentifiedLogin} className="mt-4 p-4 rounded-2xl border border-mint/30 bg-mint/5 space-y-3 animate-in fade-in slide-in-from-top-2 duration-200">
-                                    <div className="flex gap-2">
-                                        <button type="button" onClick={() => setRole('teacher')} aria-pressed={role === 'teacher'}
-                                            className={`flex-1 py-2 rounded-xl border flex items-center justify-center gap-1.5 text-sm font-semibold transition-all ${role === 'teacher' ? 'bg-mint/20 border-mint text-mint' : 'bg-black/20 border-line text-sub hover:bg-white/5'}`}>
-                                            <Shield className="w-4 h-4" /> Docente
-                                        </button>
-                                        <button type="button" onClick={() => setRole('student')} aria-pressed={role === 'student'}
-                                            className={`flex-1 py-2 rounded-xl border flex items-center justify-center gap-1.5 text-sm font-semibold transition-all ${role === 'student' ? 'bg-sky/20 border-sky text-sky' : 'bg-black/20 border-line text-sub hover:bg-white/5'}`}>
-                                            <GraduationCap className="w-4 h-4" /> Alumno
+                                    {/* El espacio local con nombre es del docente; el alumnado entra siempre por código. */}
+                                    <div className="flex items-center justify-between gap-2 text-xs">
+                                        <span className="inline-flex items-center gap-1.5 font-semibold text-mint">
+                                            <Shield className="w-4 h-4" /> Espacio docente
+                                        </span>
+                                        <button type="button" onClick={() => navigate('/codigo')}
+                                            className="inline-flex items-center gap-1 text-sub hover:text-ink underline underline-offset-2">
+                                            <GraduationCap className="w-3.5 h-3.5" /> ¿Eres alumno/a? Entra con tu código
                                         </button>
                                     </div>
                                     <div>
@@ -434,310 +434,6 @@ export default function Login() {
                 <span className="text-[11px] text-sub">una app de <strong className="text-ink">EDUmind</strong> · Luis Vilela Acuña</span>
             </div>
 
-            {/* Bloque oculto — preserva variables de estado no usadas en el nuevo layout */}
-            <div className="hidden">
-                <span>{showWarning ? '' : ''}</span>
-
-                {/* Mode Selection */}
-                <div className="p-8 space-y-4">
-                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                        <button
-                            onClick={() => {
-                                setMode('express');
-                                setProError(null);
-                            }}
-                            className={`p-4 rounded-xl border-2 transition-all ${mode === 'express'
-                                    ? 'bg-lme-primary/10 border-lme-primary'
-                                    : 'bg-black/20 border-line hover:border-lme-primary/50'
-                                }`}
-                        >
-                            <Zap className={`w-8 h-8 mx-auto mb-2 ${mode === 'express' ? 'text-lme-primary' : 'text-sub'}`} />
-                            <div className="text-sm font-bold text-lme-text">Acceso Express</div>
-                            <div className="text-xs text-lme-text-secondary mt-1">Rápido y temporal</div>
-                        </button>
-
-                        <button
-                            onClick={() => {
-                                setMode('identified');
-                                setProError(null);
-                            }}
-                            className={`p-4 rounded-xl border-2 transition-all ${mode === 'identified'
-                                    ? 'bg-sky/10 border-sky'
-                                    : 'bg-black/20 border-line hover:border-sky/50'
-                                }`}
-                        >
-                            <User className={`w-8 h-8 mx-auto mb-2 ${mode === 'identified' ? 'text-sky' : 'text-sub'}`} />
-                            <div className="text-sm font-bold text-lme-text">Local con Nombre</div>
-                            <div className="text-xs text-lme-text-secondary mt-1">Persistente en este navegador</div>
-                        </button>
-
-                        <button
-                            onClick={() => {
-                                setMode('pro');
-                                setProError(null);
-                            }}
-                            className={`p-4 rounded-xl border-2 transition-all ${mode === 'pro'
-                                    ? 'bg-mint/10 border-mint'
-                                    : 'bg-black/20 border-line hover:border-mint/50'
-                                }`}
-                        >
-                            <Shield className={`w-8 h-8 mx-auto mb-2 ${mode === 'pro' ? 'text-mint' : 'text-sub'}`} />
-                            <div className="text-sm font-bold text-lme-text">Modo Pro</div>
-                            <div className="text-xs text-lme-text-secondary mt-1">Sincroniza y comparte</div>
-                        </button>
-                    </div>
-
-                    {/* Express Mode */}
-                    {mode === 'express' && (
-                        <div className="space-y-4 animate-in fade-in slide-in-from-top-2 duration-200">
-                            {showWarning && (
-                                <div className="p-4 rounded-lg bg-yellow-500/10 border border-yellow-500/30">
-                                    <div className="flex items-start gap-3">
-                                        <AlertTriangle className="w-5 h-5 text-yellow-400 flex-shrink-0 mt-0.5" />
-                                        <div className="flex-1">
-                                            <p className="text-sm font-medium text-lme-text mb-1">
-                                                ⚠️ Modo Temporal
-                                            </p>
-                                            <p className="text-xs text-lme-text-secondary leading-relaxed">
-                                                En modo Express, tus datos se guardan solo en este navegador. <strong>No se borran al cerrar sesión</strong>; desaparecerán si eliminas los datos del sitio o limpias el navegador. Si compartes dispositivo, otras personas podrían verlos.
-                                            </p>
-                                        </div>
-                                        <button
-                                            onClick={() => setShowWarning(false)}
-                                            className="text-lme-text-secondary hover:text-lme-text"
-                                        >
-                                            ✕
-                                        </button>
-                                    </div>
-                                </div>
-                            )}
-
-                            <div className="p-4 rounded-lg bg-lme-primary/5 border border-lme-primary/20">
-                                <div className="flex items-start gap-3">
-                                    <Info className="w-5 h-5 text-lme-primary flex-shrink-0 mt-0.5" />
-                                    <div className="text-xs text-lme-text-secondary">
-                                        <strong className="text-lme-text">Acceso instantáneo:</strong> No necesitas crear cuenta ni proporcionar email. Empieza a usar Pasos inmediatamente.
-                                    </div>
-                                </div>
-                            </div>
-
-                            <button
-                                onClick={handleExpressAccess}
-                                className="w-full py-4 bg-gradient-to-r from-lme-primary to-lme-secondary text-white font-bold rounded-xl hover:shadow-lg hover:shadow-lme-primary/20 transition-all flex items-center justify-center gap-2"
-                            >
-                                <Zap className="w-5 h-5" />
-                                Entrar sin Registro
-                                <ArrowRight className="w-4 h-4" />
-                            </button>
-                        </div>
-                    )}
-
-                    {/* Identified Mode */}
-                    {mode === 'identified' && (
-                        <form onSubmit={handleIdentifiedLogin} className="space-y-4 animate-in fade-in slide-in-from-top-2 duration-200">
-                            <div className="p-4 rounded-lg bg-sky/5 border border-sky/20">
-                                <div className="flex items-start gap-3">
-                                    <Info className="w-5 h-5 text-sky flex-shrink-0 mt-0.5" />
-                                    <div className="text-xs text-lme-text-secondary">
-                                        <strong className="text-lme-text">Esto NO es un registro tradicional:</strong>
-                                        <ul className="mt-2 space-y-1 list-disc list-inside">
-                                            <li>No necesitas email ni datos personales</li>
-                                            <li>Solo eliges un nombre para separar tu espacio local</li>
-                                            <li>Tus datos siguen guardándose en este navegador</li>
-                                            <li><strong className="text-yellow-400">Si borras los datos del navegador, perderás el acceso a este espacio local</strong></li>
-                                        </ul>
-                                    </div>
-                                </div>
-                            </div>
-
-                            <div>
-                                <label className="text-xs uppercase text-sub font-semibold mb-2 block">Rol</label>
-                                <div className="flex gap-2">
-                                    <button
-                                        type="button"
-                                        onClick={() => setRole('student')}
-                                        aria-pressed={role === 'student'}
-                                        className={`flex-1 py-3 rounded-lg border flex items-center justify-center gap-2 transition-all ${role === 'student'
-                                                ? 'bg-sky/20 border-sky text-sky'
-                                                : 'bg-black/20 border-line text-sub hover:bg-white/5'
-                                            }`}
-                                    >
-                                        <GraduationCap className="w-5 h-5" />
-                                        Alumno
-                                        {role === 'student' && <CheckCircle className="w-4 h-4" />}
-                                    </button>
-                                    <button
-                                        type="button"
-                                        onClick={() => setRole('teacher')}
-                                        aria-pressed={role === 'teacher'}
-                                        className={`flex-1 py-3 rounded-lg border flex items-center justify-center gap-2 transition-all ${role === 'teacher'
-                                                ? 'bg-mint/20 border-mint text-mint'
-                                                : 'bg-black/20 border-line text-sub hover:bg-white/5'
-                                            }`}
-                                    >
-                                        <Shield className="w-5 h-5" />
-                                        Docente
-                                        {role === 'teacher' && <CheckCircle className="w-4 h-4" />}
-                                    </button>
-                                </div>
-                                <p className="text-xs text-sub mt-2">
-                                    Rol seleccionado: <span className="font-semibold text-ink">{role === 'teacher' ? 'Docente' : 'Alumno'}</span>
-                                </p>
-                            </div>
-
-                            <div>
-                                <label className="text-xs uppercase text-sub font-semibold mb-2 block">
-                                    Nombre de Usuario <span className="text-yellow-400">*</span>
-                                </label>
-                                <div className="relative">
-                                    <User className="absolute left-3 top-3 text-sub w-5 h-5" />
-                                    <input
-                                        type="text"
-                                        value={username}
-                                        onChange={(e) => setUsername(e.target.value)}
-                                        className="w-full bg-black/20 border border-line rounded-lg py-3 pl-10 text-ink focus:border-sky focus:outline-none placeholder-sub/30"
-                                        placeholder="Ej: María, Profe Luis, etc."
-                                        required
-                                    />
-                                </div>
-                                <p className="text-xs text-yellow-400 mt-1">
-                                    * Guárdalo bien, lo necesitarás para volver a entrar
-                                </p>
-                            </div>
-
-                            <div className="p-4 rounded-lg bg-yellow-500/10 border border-yellow-500/30">
-                                <div className="flex items-start gap-3">
-                                    <AlertTriangle className="w-5 h-5 text-yellow-400 flex-shrink-0 mt-0.5" />
-                                    <div className="text-xs text-lme-text-secondary">
-                                        La protección avanzada con contraseña forma parte de la fase de seguridad. Por ahora este acceso solo organiza tableros por nombre dentro del navegador actual.
-                                    </div>
-                                </div>
-                            </div>
-
-                            <button
-                                type="submit"
-                                className="w-full py-4 bg-gradient-to-r from-mint to-sky text-bg0 font-bold rounded-xl hover:shadow-lg hover:shadow-mint/20 transition-all flex items-center justify-center gap-2 mt-6"
-                            >
-                                Guardar y Entrar
-                                <ArrowRight className="w-4 h-4" />
-                            </button>
-                        </form>
-                    )}
-
-                    {mode === 'pro' && (
-                        <form onSubmit={handleProAccess} className="space-y-4 animate-in fade-in slide-in-from-top-2 duration-200">
-                            <div className="p-4 rounded-lg bg-mint/5 border border-mint/20">
-                                <div className="flex items-start gap-3">
-                                    <Info className="w-5 h-5 text-mint flex-shrink-0 mt-0.5" />
-                                    <div className="text-xs text-lme-text-secondary">
-                                        <strong className="text-lme-text">Modo Pro:</strong> usa la API real para autenticar, publicar tableros y compartir entre dispositivos.
-                                        Esta cuenta esta orientada al trabajo docente; el acceso del alumnado sigue entrando por codigo compartido.
-                                    </div>
-                                </div>
-                            </div>
-
-                            <button
-                                type="button"
-                                onClick={handleSsoAccess}
-                                disabled={proLoading}
-                                className="w-full py-4 bg-mint text-bg0 font-bold rounded-xl hover:bg-mint/90 transition-all flex items-center justify-center gap-2 disabled:opacity-60"
-                            >
-                                <KeyRound className="w-5 h-5" />
-                                {proLoading ? 'Conectando...' : 'Entrar con EDUmind SSO'}
-                                <ArrowRight className="w-4 h-4" />
-                            </button>
-                            {botonMovil}
-
-                            <div className="flex gap-2">
-                                <button
-                                    type="button"
-                                    onClick={() => setProIntent('login')}
-                                    className={`flex-1 py-3 rounded-lg border text-sm font-semibold transition-all ${proIntent === 'login'
-                                            ? 'bg-mint/20 border-mint text-mint'
-                                            : 'bg-black/20 border-line text-sub hover:bg-white/5'
-                                        }`}
-                                >
-                                    Entrar
-                                </button>
-                                <button
-                                    type="button"
-                                    onClick={() => setProIntent('register')}
-                                    className={`flex-1 py-3 rounded-lg border text-sm font-semibold transition-all ${proIntent === 'register'
-                                            ? 'bg-sky/20 border-sky text-sky'
-                                            : 'bg-black/20 border-line text-sub hover:bg-white/5'
-                                        }`}
-                                >
-                                    Crear cuenta
-                                </button>
-                            </div>
-
-                            {proIntent === 'register' && (
-                                <div>
-                                    <label className="text-xs uppercase text-sub font-semibold mb-2 block">
-                                        Nombre visible
-                                    </label>
-                                    <input
-                                        type="text"
-                                        value={proDisplayName}
-                                        onChange={(e) => setProDisplayName(e.target.value)}
-                                        className="w-full bg-black/20 border border-line rounded-lg py-3 px-4 text-ink focus:border-mint focus:outline-none placeholder-sub/30"
-                                        placeholder="Ej: Profe Luis"
-                                        maxLength={80}
-                                    />
-                                </div>
-                            )}
-
-                            <div>
-                                <label className="text-xs uppercase text-sub font-semibold mb-2 block">
-                                    Email
-                                </label>
-                                <input
-                                    type="email"
-                                    value={proEmail}
-                                    onChange={(e) => setProEmail(e.target.value)}
-                                    className="w-full bg-black/20 border border-line rounded-lg py-3 px-4 text-ink focus:border-mint focus:outline-none placeholder-sub/30"
-                                    placeholder="tu@centro.es"
-                                    required
-                                />
-                            </div>
-
-                            <div>
-                                <label className="text-xs uppercase text-sub font-semibold mb-2 block">
-                                    Contrasena
-                                </label>
-                                <input
-                                    type="password"
-                                    value={proPassword}
-                                    onChange={(e) => setProPassword(e.target.value)}
-                                    className="w-full bg-black/20 border border-line rounded-lg py-3 px-4 text-ink focus:border-mint focus:outline-none placeholder-sub/30"
-                                    placeholder="Minimo 12 caracteres"
-                                    minLength={12}
-                                    required
-                                />
-                                <p className="text-xs text-sub mt-1">
-                                    El backend exige una contrasena robusta de al menos 12 caracteres.
-                                </p>
-                            </div>
-
-                            {proError && (
-                                <div className="p-4 rounded-lg bg-lme-danger/10 border border-lme-danger/30 text-xs text-lme-danger/80">
-                                    {proError}
-                                </div>
-                            )}
-
-                            <button
-                                type="submit"
-                                disabled={proLoading}
-                                className="w-full py-4 bg-gradient-to-r from-mint to-sky text-bg0 font-bold rounded-xl hover:shadow-lg hover:shadow-mint/20 transition-all flex items-center justify-center gap-2 mt-6 disabled:opacity-60"
-                            >
-                                {proLoading ? 'Conectando...' : proIntent === 'register' ? 'Crear cuenta Pro' : 'Entrar en Pro'}
-                                <ArrowRight className="w-4 h-4" />
-                            </button>
-                        </form>
-                    )}
-                </div>
-
-            </div>{/* fin .hidden */}
 
             {movilAbierto && (
                 <EntrarConMovilDialog onClose={() => setMovilAbierto(false)} onAprobada={handleMovilAprobada} />

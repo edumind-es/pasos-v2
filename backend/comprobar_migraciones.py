@@ -12,6 +12,7 @@ La regla (expandir / contraer):
 Este script no decide nada; solo se niega a que una destruccion pase de
 tapadillo. Con --permitir se sigue adelante a sabiendas.
 """
+
 from __future__ import annotations
 
 import argparse
@@ -33,10 +34,20 @@ DESTRUCTIVAS = (
 COMENTARIO = re.compile(r"^\s*#")
 
 
+DEF_FUNCION = re.compile(r"^def\s+(\w+)\s*\(")
+
+
 def operaciones_destructivas(ruta: Path) -> list[str]:
+    """Solo mira dentro de upgrade(): el drop_table de un downgrade que deshace
+    un create_table no corre en el despliegue y no rompe nada."""
     encontradas: list[str] = []
+    funcion_actual: str | None = None
     for numero, linea in enumerate(ruta.read_text(encoding="utf-8").splitlines(), 1):
-        if COMENTARIO.match(linea):
+        definicion = DEF_FUNCION.match(linea)
+        if definicion:
+            funcion_actual = definicion.group(1)
+            continue
+        if funcion_actual != "upgrade" or COMENTARIO.match(linea):
             continue
         for op in DESTRUCTIVAS:
             if f"op.{op}(" in linea:
@@ -56,8 +67,9 @@ def main() -> int:
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--actual", help="revision aplicada ahora mismo en la BD")
     p.add_argument("--ini", default="alembic.ini")
-    p.add_argument("--permitir", action="store_true",
-                   help="seguir aunque haya destruccion (asumes el corte)")
+    p.add_argument(
+        "--permitir", action="store_true", help="seguir aunque haya destruccion (asumes el corte)"
+    )
     args = p.parse_args()
 
     cfg = Config(args.ini)

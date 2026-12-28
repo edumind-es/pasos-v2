@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
-import { ArrowLeft, CalendarClock, Clock3, LayoutList, TriangleAlert } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+import { CalendarClock, Clock3, LayoutList, TriangleAlert } from 'lucide-react';
 import { listTodayAssignments, type ProLearningAssignmentResponse } from '../services/pasosApi';
 import { getApiErrorMessage } from '../services/pasosApi';
 import { useStore } from '../store/boardStore';
-import { getBoardWorkspacePath, getWorkspaceRootPath } from '../utils/workspaceRoutes';
+import { getBoardWorkspacePath } from '../utils/workspaceRoutes';
+import { AppHeader } from '../components/AppHeader';
 
 function classifyAssignment(assignment: ProLearningAssignmentResponse): 'today' | 'upcoming' | 'overdue' {
     if (!assignment.due_date) return 'upcoming';
@@ -19,13 +20,16 @@ function classifyAssignment(assignment: ProLearningAssignmentResponse): 'today' 
 
 export default function TodayView() {
     const navigate = useNavigate();
-    const { setActiveBoard } = useStore();
+    const { setActiveBoard, currentUser } = useStore();
+    // Las asignaciones viven en el servidor: en modo local no hay nada que pedir.
+    const isProUser = currentUser?.mode === 'pro';
     const [assignments, setAssignments] = useState<ProLearningAssignmentResponse[]>([]);
-    const [loading, setLoading] = useState(true);
+    const [loading, setLoading] = useState(isProUser);
     const [error, setError] = useState<string | null>(null);
 
     useEffect(() => {
         let cancelled = false;
+        if (!isProUser) return undefined;
 
         listTodayAssignments()
             .then((payload) => {
@@ -48,7 +52,7 @@ export default function TodayView() {
         return () => {
             cancelled = true;
         };
-    }, []);
+    }, [isProUser]);
 
     const grouped = useMemo(() => ({
         overdue: assignments.filter((assignment) => classifyAssignment(assignment) === 'overdue'),
@@ -87,15 +91,12 @@ export default function TodayView() {
     ];
 
     return (
-        <div className="min-h-screen bg-lme-background px-4 py-6 text-lme-text sm:px-6 xl:px-8">
-            <div className="mx-auto max-w-6xl">
+        <div className="min-h-screen bg-lme-background text-lme-text">
+            <AppHeader workspaceMode="classroom" currentView="hoy" />
+            <div className="mx-auto max-w-6xl px-4 pb-6 pt-2 sm:px-6 xl:px-8">
                 <header className="mb-6 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
                     <div>
-                        <Link to={getWorkspaceRootPath('classroom')} className="inline-flex items-center gap-2 text-sub transition-colors hover:text-ink">
-                            <ArrowLeft className="h-4 w-4" />
-                            Volver al tablero
-                        </Link>
-                        <p className="mt-4 text-xs font-bold uppercase tracking-wide text-sub">Pasos Aula</p>
+                        <p className="text-xs font-bold uppercase tracking-wide text-sub">Pasos Aula</p>
                         <h1 className="mt-1 text-3xl font-black text-ink">Vista Hoy</h1>
                         <p className="mt-2 text-sm text-sub">
                             Planificación activa por alumno o grupo para hoy y los próximos días.
@@ -119,7 +120,14 @@ export default function TodayView() {
                     </div>
                 )}
 
-                {!loading && !error && (
+                {!loading && !error && !isProUser && (
+                    <div className="rounded-2xl border border-lme-border bg-lme-surface-alt/80 p-6 text-sm leading-6 text-sub">
+                        La vista Hoy ordena las asignaciones por alumno o grupo y necesita una cuenta Pro (gratuita).
+                        En modo local puedes seguir usando el Kanban, Presentar y Secuencia.
+                    </div>
+                )}
+
+                {!loading && !error && isProUser && (
                     <div className="space-y-6">
                         {sections.map(({ key, title, description, icon: Icon, items }) => (
                             <section key={key} className="rounded-3xl border border-lme-border bg-lme-surface-alt/80 p-5">

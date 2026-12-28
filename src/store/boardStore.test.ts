@@ -81,6 +81,19 @@ describe('boardStore — tableros', () => {
         expect(useStore.getState().activeBoardId).toBeNull();
     });
 
+    it('deleteBoards borra varios de una vez y activa el siguiente que queda', () => {
+        useStore.getState().createBoard('Uno');
+        const uno = useStore.getState().activeBoardId!;
+        useStore.getState().createBoard('Dos');
+        const dos = useStore.getState().activeBoardId!;
+        useStore.getState().createBoard('Tres');
+        const tres = useStore.getState().activeBoardId!;
+        // El activo (Tres) cae junto con Uno: el docente no se queda sin tablero.
+        useStore.getState().deleteBoards([uno, tres]);
+        expect(useStore.getState().boards.map(b => b.id)).toEqual([dos]);
+        expect(useStore.getState().activeBoardId).toBe(dos);
+    });
+
     it('duplicateBoard copia columnas y tareas con ids nuevos', () => {
         const { board, task } = createBoardWithTask();
         useStore.getState().duplicateBoard(board.id);

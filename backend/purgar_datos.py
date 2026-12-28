@@ -19,6 +19,7 @@ Qué borra y por qué:
 El plazo de gracia existe para que el docente pueda revisar y exportar
 después de que el código deje de servir.
 """
+
 from __future__ import annotations
 
 import argparse

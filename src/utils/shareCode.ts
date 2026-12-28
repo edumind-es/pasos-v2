@@ -19,31 +19,6 @@
 // Utilidades para generar y gestionar códigos de acceso a tableros
 
 /**
- * Genera un código de acceso aleatorio de 8 caracteres
- * Formato: ABC-1234 (más fácil de leer/dictar)
- */
-export function generateShareCode(): string {
-    const letters = 'ABCDEFGHJKLMNPQRSTUVWXYZ'; // Sin I y O para evitar confusión
-    const numbers = '0123456789';
-
-    let code = '';
-
-    // 3 letras
-    for (let i = 0; i < 3; i++) {
-        code += letters.charAt(Math.floor(Math.random() * letters.length));
-    }
-
-    code += '-';
-
-    // 4 números
-    for (let i = 0; i < 4; i++) {
-        code += numbers.charAt(Math.floor(Math.random() * numbers.length));
-    }
-
-    return code;
-}
-
-/**
  * Valida el formato de un código de acceso
  */
 export function isValidShareCode(code: string): boolean {
@@ -55,7 +30,12 @@ export function isValidShareCode(code: string): boolean {
  * Normaliza un código de acceso (mayúsculas, sin espacios)
  */
 export function normalizeShareCode(code: string): string {
-    return code.toUpperCase().trim().replace(/\s/g, '');
+    const compact = code.toUpperCase().trim().replace(/\s/g, '');
+    // El alumno suele teclear «ABC1234» sin guión: se lo reponemos.
+    if (!compact.includes('-') && compact.length === 7) {
+        return `${compact.slice(0, 3)}-${compact.slice(3)}`;
+    }
+    return compact;
 }
 
 // Interfaz para tableros compartidos

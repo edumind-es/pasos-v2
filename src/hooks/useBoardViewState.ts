@@ -2,6 +2,13 @@ import { useState, useRef } from 'react';
 import type { Task } from '../store/boardStore';
 import type { SupportedBoardType } from '../utils/boardPresets';
 
+/** Acción pedida desde Inicio por la URL: `/aula?crear=markdown` o `?crear=tablero`. */
+export function readCreateIntent(): 'markdown' | 'tablero' | null {
+    if (typeof window === 'undefined') return null;
+    const value = new URLSearchParams(window.location.search).get('crear');
+    return value === 'markdown' || value === 'tablero' ? value : null;
+}
+
 export interface ColumnDialogState {
     mode: 'create' | 'edit';
     value: string;
@@ -20,7 +27,6 @@ export function useBoardViewState() {
     const [targetColumnId, setTargetColumnId] = useState<string | null>(null);
 
     // Menús y UI general
-    const [showUserMenu, setShowUserMenu] = useState(false);
     const [showTrash, setShowTrash] = useState(false);
     const [showUndo, setShowUndo] = useState(false);
     /** Panel del sidebar activo; null = todos colapsados (solo tira de iconos) */
@@ -39,13 +45,12 @@ export function useBoardViewState() {
     const [columnToDelete, setColumnToDelete] = useState<{ id: string; title: string } | null>(null);
 
     // Diálogos de tablero
-    const [createBoardDialogOpen, setCreateBoardDialogOpen] = useState(false);
+    const [createBoardDialogOpen, setCreateBoardDialogOpen] = useState(() => readCreateIntent() === 'tablero');
     const [createBoardPreset, setCreateBoardPreset] = useState<SupportedBoardType | null>(null);
 
     // Paneles y modales de herramientas
-    const [showAIWizard, setShowAIWizard] = useState(false);
+    const [showAIWizard, setShowAIWizard] = useState(() => readCreateIntent() === 'markdown');
     const [showTemplateLibrary, setShowTemplateLibrary] = useState(false);
-    const [showStorageCenter, setShowStorageCenter] = useState(false);
     const [showAssignmentsDialog, setShowAssignmentsDialog] = useState(false);
     const [showDocumentsPanel, setShowDocumentsPanel] = useState(false);
 
@@ -53,7 +58,6 @@ export function useBoardViewState() {
         editingTask, setEditingTask,
         activeDragTask, setActiveDragTask,
         targetColumnId, setTargetColumnId,
-        showUserMenu, setShowUserMenu,
         showTrash, setShowTrash,
         showUndo, setShowUndo,
         activeSidePanel, setActiveSidePanel,
@@ -67,7 +71,6 @@ export function useBoardViewState() {
         createBoardPreset, setCreateBoardPreset,
         showAIWizard, setShowAIWizard,
         showTemplateLibrary, setShowTemplateLibrary,
-        showStorageCenter, setShowStorageCenter,
         showAssignmentsDialog, setShowAssignmentsDialog,
         showDocumentsPanel, setShowDocumentsPanel,
     };

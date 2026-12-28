@@ -5,7 +5,9 @@ const PORT = 4173;
 // no sobre el servidor de desarrollo: se prueba en su propio puerto.
 const PREVIEW_PORT = 4174;
 const baseURL = process.env.PLAYWRIGHT_BASE_URL || `http://127.0.0.1:${PORT}`;
-export const previewBaseURL = `http://127.0.0.1:${PREVIEW_PORT}`;
+// Contra una URL externa (producción, staging) el build ya es el real: las
+// pruebas de PWA van a esa misma URL en vez de a la vista previa local.
+export const previewBaseURL = process.env.PLAYWRIGHT_BASE_URL || `http://127.0.0.1:${PREVIEW_PORT}`;
 
 export default defineConfig({
     testDir: './e2e',

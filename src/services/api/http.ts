@@ -73,6 +73,23 @@ function getCookie(name: string): string | null {
     return null;
 }
 
+/**
+ * El servidor responde en inglés. Los rechazos de permisos que ve el docente
+ * se explican en castellano, con el porqué (ver docs/MATRIZ_ROLES_PERMISOS.md).
+ */
+const MENSAJES_EN_CASTELLANO: Record<string, string> = {
+    'Insufficient permissions for this team':
+        'No perteneces a este equipo. Solo sus miembros, o la dirección del centro, pueden crear tableros en él: así nadie mete contenido en el espacio de un equipo ajeno. Pide que te añadan o crea el tablero en Aula.',
+    'Insufficient permissions for this organization':
+        'Solo la dirección o quien administra el centro puede crear tableros del centro. Crea el tablero en Aula o en un equipo al que pertenezcas.',
+    'Insufficient permissions to update board':
+        'Este tablero es de otra persona y solo puedes verlo: tus cambios se quedan en este dispositivo. Pide permiso de edición o duplícalo en Aula.',
+    'Only the owner can move a board across spaces':
+        'Solo quien creó el tablero puede cambiarlo de espacio (Aula, equipo o centro).',
+    'CSRF token missing or invalid':
+        'La sesión ha caducado. Recarga la página para seguir sincronizando.',
+};
+
 async function toApiError(response: Response): Promise<PasosApiError> {
     let message = `La API devolvio ${response.status}`;
     let code = 'api_error';
@@ -80,7 +97,7 @@ async function toApiError(response: Response): Promise<PasosApiError> {
     try {
         const payload = await response.json() as ErrorEnvelope;
         if (payload.error?.message) {
-            message = payload.error.message;
+            message = MENSAJES_EN_CASTELLANO[payload.error.message] ?? payload.error.message;
         }
         if (payload.error?.code) {
             code = payload.error.code;

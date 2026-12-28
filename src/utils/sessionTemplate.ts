@@ -22,20 +22,37 @@
  *
  * Estructura esperada (todas las secciones son opcionales salvo Secuencia):
  *
+ *   ---
+ *   asignatura: Educación Física
+ *   grupo: 3.º A
+ *   fecha: 2026-10-06
+ *   unidad: UD 2 · Equilibrios
+ *   objetivos:
+ *     - Mantener el equilibrio estático 5 segundos
+ *   criterios: CE 3.2
+ *   ---
  *   # {Día} {Fecha} · {Hora} · {Título de la sesión}
  *   ## Secuencia
  *   - [ ] **Apertura (1-2 min)** — semáforo emocional: ...
  *   ### Núcleo
- *   - [ ] {Paso 1}
+ *   - [ ] **Circuito de equilibrios (10 min)** {picto: equilibrio} — por parejas
+ *     - objetivo: ...
+ *     - apoyo: ...
+ *     - evidencia: ...
  *   - [ ] **Cierre (1-2 min)** — semáforo emocional de cierre
  *   ## Accesibilidad
  *   - [ ] Cuerpo 14-16 pt ...
  *   ## Notas
  *   texto libre
+ *
+ * La cabecera YAML y los sub-puntos pedagógicos son opcionales: una plantilla
+ * de la versión anterior se sigue leyendo igual. La especificación completa
+ * está en docs/PLANTILLA_SESION.md.
  */
 
 import { v4 as uuidv4 } from 'uuid';
-import type { Board, Column, Task } from '../store/boardStore';
+import type { Board, BoardMeta, Column, Task } from '../store/boardStore';
+import { isIsoDate, normalizeBoardMeta } from './boardMeta';
 
 /** Disposición del tablero resultante. */
 export type SessionLayout = 'fases' | 'kanban';
@@ -50,8 +67,24 @@ export interface SessionStep {
     detail?: string;
     /** Término depurado con el que buscar el pictograma ARASAAC. */
     pictogramTerm: string;
+    /** IDs de ARASAAC fijados en la plantilla con `{picto: 6456}`: se usan sin buscar. */
+    pictogramIds?: number[];
     phase: SessionPhase;
     durationSeconds?: number;
+    /** Bloque pedagógico opcional (sub-puntos «objetivo:», «apoyo:», «evidencia:», «siguiente:»). */
+    objective?: string;
+    supportText?: string;
+    expectedEvidence?: string;
+    nextStep?: string;
+}
+
+/** Cabecera YAML de la plantilla: alimenta la ficha del tablero y el hub de aula. */
+export interface SessionFrontmatter {
+    meta?: BoardMeta;
+    /** Hora de inicio («10:00») si viene en la cabecera. */
+    time?: string;
+    objectives: string[];
+    criteria?: string;
 }
 
 export interface ParsedSession {
@@ -66,6 +99,8 @@ export interface ParsedSession {
     reminders: string[];
     /** Texto libre de la sección «Notas». */
     notes?: string;
+    /** Lo leído en la cabecera YAML, si la hay. */
+    frontmatter: SessionFrontmatter;
 }
 
 const PHASE_TITLES: Record<SessionPhase, string> = {
@@ -91,6 +126,111 @@ const SECTION_ACCESSIBILITY = /^accesibilidad$/i;
 const SECTION_NOTES = /^notas?$/i;
 
 type Section = 'secuencia' | 'accesibilidad' | 'notas' | 'otra';
+
+/** Claves admitidas en la cabecera, con sus sinónimos. */
+const FRONT_KEYS: Record<string, 'subject' | 'group' | 'date' | 'time' | 'unit' | 'objectives' | 'criteria'> = {
+    asignatura: 'subject', area: 'subject', 'área': 'subject', materia: 'subject',
+    grupo: 'group', curso: 'group', clase: 'group',
+    fecha: 'date',
+    hora: 'time',
+    unidad: 'unit', ud: 'unit', 'situación': 'unit', situacion: 'unit', sda: 'unit',
+    objetivos: 'objectives', objetivo: 'objectives',
+    criterios: 'criteria', criterio: 'criteria',
+};
+
+const STEP_FIELDS: Record<string, 'objective' | 'supportText' | 'expectedEvidence' | 'nextStep'> = {
+    objetivo: 'objective',
+    apoyo: 'supportText', apoyos: 'supportText', ayuda: 'supportText',
+    evidencia: 'expectedEvidence', evidencias: 'expectedEvidence',
+    siguiente: 'nextStep', 'después': 'nextStep', despues: 'nextStep',
+};
+
+const PICTO_MARK = /\{\s*picto\s*:\s*([^}]*)\}/i;
+
+/** Quita las comillas que envuelven un valor YAML. */
+function unquote(value: string): string {
+    return value.trim().replace(/^["'](.*)["']$/, '$1').trim();
+}
+
+/**
+ * Lee la cabecera `--- ... ---` del principio. Es un subconjunto de YAML a
+ * propósito: `clave: valor` y listas con `- `. Devuelve el resto del texto.
+ */
+export function parseFrontmatter(markdown: string): { frontmatter: SessionFrontmatter; body: string } {
+    const empty: SessionFrontmatter = { objectives: [] };
+    const match = markdown.match(/^\uFEFF?\s*---[ \t]*\r?\n([\s\S]*?)\r?\n---[ \t]*(?:\r?\n|$)/);
+    if (!match) return { frontmatter: empty, body: markdown };
+
+    const raw: Partial<Record<string, string>> = {};
+    const lists: Partial<Record<string, string[]>> = {};
+    let currentList: string | null = null;
+
+    for (const rawLine of match[1].split('\n')) {
+        const line = rawLine.replace(/\r$/, '');
+        if (!line.trim() || /^\s*#/.test(line)) continue;
+        const item = line.match(/^\s+-\s+(.*)$/);
+        if (item && currentList) {
+            (lists[currentList] ??= []).push(unquote(item[1]));
+            continue;
+        }
+        const pair = line.match(/^([^:]+):\s*(.*)$/);
+        if (!pair) continue;
+        const key = FRONT_KEYS[pair[1].trim().toLowerCase()];
+        currentList = null;
+        if (!key) continue;
+        const value = unquote(pair[2]);
+        if (key === 'objectives') {
+            if (value) (lists[key] ??= []).push(...value.split(/\s*[;|]\s*/).filter(Boolean));
+            currentList = key;
+        } else {
+            raw[key] = value;
+        }
+    }
+
+    const date = raw.date && isIsoDate(raw.date) ? raw.date : parseSpanishDate(raw.date);
+    const meta = normalizeBoardMeta({
+        subject: raw.subject,
+        group: raw.group,
+        unit: raw.unit,
+        scheduledFor: date,
+        scheduledTime: raw.time,
+    });
+
+    return {
+        frontmatter: {
+            meta,
+            time: raw.time || undefined,
+            objectives: lists.objectives ?? [],
+            criteria: raw.criteria || undefined,
+        },
+        body: markdown.slice(match[0].length),
+    };
+}
+
+/** «06/10/2026» o «6-10-2026» → «2026-10-06». Sin año no se adivina. */
+function parseSpanishDate(value: string | undefined): string | undefined {
+    const match = value?.trim().match(/^(\d{1,2})[/-](\d{1,2})[/-](\d{4})$/);
+    if (!match) return undefined;
+    const iso = `${match[3]}-${match[2].padStart(2, '0')}-${match[1].padStart(2, '0')}`;
+    return isIsoDate(iso) ? iso : undefined;
+}
+
+/**
+ * Extrae `{picto: ...}` de la línea del paso. Admite un término («equilibrio»),
+ * un ID de ARASAAC («6456») o varios IDs separados por comas (secuencia).
+ */
+function extractPictoMark(content: string): { content: string; term?: string; ids?: number[] } {
+    const match = content.match(PICTO_MARK);
+    if (!match) return { content };
+    const value = match[1].trim();
+    const cleaned = content.replace(PICTO_MARK, ' ').replace(/\s{2,}/g, ' ').trim();
+    if (!value) return { content: cleaned };
+    const parts = value.split(/\s*[,|]\s*/).filter(Boolean);
+    if (parts.every(part => /^\d+$/.test(part))) {
+        return { content: cleaned, ids: parts.map(Number) };
+    }
+    return { content: cleaned, term: value };
+}
 
 /**
  * ¿Este texto parece la plantilla de sesión? Pedimos un encabezado «Secuencia»
@@ -163,9 +303,18 @@ function capitalize(text: string): string {
  * («Apertura», «Cierre», «Núcleo»), el contenido real está en la explicación.
  */
 function buildStep(rawLine: string, phase: SessionPhase): SessionStep | null {
-    const content = stripPlaceholder(rawLine.trim());
+    const marked = extractPictoMark(stripPlaceholder(rawLine.trim()));
+    const content = marked.content;
     if (!content) return null;
 
+    const step = buildStepCore(content, phase);
+    if (!step) return null;
+    if (marked.term) step.pictogramTerm = marked.term;
+    if (marked.ids) step.pictogramIds = marked.ids;
+    return step;
+}
+
+function buildStepCore(content: string, phase: SessionPhase): SessionStep | null {
     const durationSeconds = parseDuration(content);
 
     const boldMatch = content.match(/^\*\*(.+?)\*\*\s*(?:[—–-]\s*)?(.*)$/);
@@ -217,7 +366,8 @@ function detectPhase(text: string): SessionPhase | null {
 }
 
 export function parseSessionTemplate(markdown: string): ParsedSession {
-    const lines = markdown.split('\n');
+    const { frontmatter, body } = parseFrontmatter(markdown);
+    const lines = body.split('\n');
 
     let title = 'Sesión';
     let dateLabel: string | undefined;
@@ -232,6 +382,19 @@ export function parseSessionTemplate(markdown: string): ParsedSession {
     for (const rawLine of lines) {
         const line = rawLine.trim();
         if (!line) continue;
+
+        // Sub-punto pedagógico del paso anterior («  - objetivo: ...»).
+        const fieldMatch = section === 'secuencia' && /^\s+[-*•]\s+/.test(rawLine)
+            ? line.match(/^[-*•]\s+(?:\*\*)?([^:*]+?)(?:\*\*)?\s*:\s*(.+)$/)
+            : null;
+        if (fieldMatch) {
+            const field = STEP_FIELDS[fieldMatch[1].trim().toLowerCase()];
+            const last = steps[steps.length - 1];
+            if (field && last) {
+                last[field] = stripEmphasis(fieldMatch[2]);
+                continue;
+            }
+        }
 
         // Título de la sesión
         if (/^#\s+/.test(line)) {
@@ -303,7 +466,15 @@ export function parseSessionTemplate(markdown: string): ParsedSession {
     }
 
     const notes = noteLines.join('\n').trim() || undefined;
-    return { title, dateLabel, timeLabel, steps, reminders, notes };
+    return {
+        title,
+        dateLabel,
+        timeLabel: timeLabel ?? frontmatter.time,
+        steps,
+        reminders,
+        notes,
+        frontmatter,
+    };
 }
 
 /** Título del tablero: «Equilibrios — Lun 15/09» cuando hay fecha. */
@@ -330,12 +501,15 @@ export interface SessionBoard {
     board: Partial<Board>;
     /** Mapa `id de tarea → término depurado` para la búsqueda en ARASAAC. */
     pictogramTerms: Record<string, string>;
+    /** Mapa `id de tarea → IDs de ARASAAC` fijados en la plantilla. */
+    pictogramIds: Record<string, number[]>;
 }
 
 export function sessionToBoard(session: ParsedSession, layout: SessionLayout): SessionBoard {
     const columns: Column[] = [];
     const tasks: Task[] = [];
     const pictogramTerms: Record<string, string> = {};
+    const pictogramIds: Record<string, number[]> = {};
 
     const addColumn = (title: string): Column => {
         const column: Column = { id: uuidv4(), title, order: columns.length };
@@ -348,7 +522,10 @@ export function sessionToBoard(session: ParsedSession, layout: SessionLayout): S
             columnId,
             title: step.title,
             description: step.detail,
-            objective: undefined,
+            objective: step.objective,
+            supportText: step.supportText,
+            expectedEvidence: step.expectedEvidence,
+            nextStep: step.nextStep,
             labels: [PHASE_TITLES[step.phase].toLowerCase()],
             color: PHASE_COLORS[step.phase],
             taskType: 'learning_step',
@@ -356,6 +533,7 @@ export function sessionToBoard(session: ParsedSession, layout: SessionLayout): S
             durationSeconds: step.durationSeconds,
         });
         pictogramTerms[task.id] = step.pictogramTerm;
+        if (step.pictogramIds?.length) pictogramIds[task.id] = step.pictogramIds;
         tasks.push(task);
     };
 
@@ -379,7 +557,12 @@ export function sessionToBoard(session: ParsedSession, layout: SessionLayout): S
     }
 
     const metaLine = [session.dateLabel, session.timeLabel].filter(Boolean).join(' · ');
-    const hasReminders = session.reminders.length > 0 || Boolean(session.notes) || Boolean(metaLine);
+    const { objectives, criteria } = session.frontmatter;
+    const pedagogyLines = [
+        ...(objectives.length > 0 ? ['Objetivos:', ...objectives.map(o => `· ${o}`)] : []),
+        ...(criteria ? [`Criterios: ${criteria}`] : []),
+    ];
+    const hasReminders = session.reminders.length > 0 || Boolean(session.notes) || Boolean(metaLine) || pedagogyLines.length > 0;
 
     if (hasReminders) {
         const column = addColumn('Recordatorios');
@@ -392,11 +575,11 @@ export function sessionToBoard(session: ParsedSession, layout: SessionLayout): S
                 taskType: 'agreement',
             }));
         });
-        if (session.notes || metaLine) {
+        if (session.notes || metaLine || pedagogyLines.length > 0) {
             tasks.push(newTask({
                 columnId: column.id,
                 title: 'Notas de la sesión',
-                description: [metaLine, session.notes].filter(Boolean).join('\n'),
+                description: [metaLine, pedagogyLines.join('\n'), session.notes].filter(Boolean).join('\n'),
                 labels: ['notas'],
                 color: '#D4A5A5',
                 taskType: 'document',
@@ -410,9 +593,11 @@ export function sessionToBoard(session: ParsedSession, layout: SessionLayout): S
             title: buildBoardTitle(session),
             columns,
             tasks,
+            meta: session.frontmatter.meta,
             createdAt: Date.now(),
         },
         pictogramTerms,
+        pictogramIds,
     };
 }
 
