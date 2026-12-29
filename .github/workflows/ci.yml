@@ -57,6 +57,13 @@ jobs:
       - name: Tests
         run: python -m pytest tests -q
 
+      - name: Arranque real de gunicorn (config de producción, bind y socket heredado)
+        # pytest no levanta el servidor. Esto arranca gunicorn con
+        # gunicorn.conf.py y el worker real, espera a /api/v1/health = 200 y lo
+        # para; una vez abriendo el puerto y otra heredándolo por LISTEN_FDS,
+        # como con pasos-api.socket. Falla también si deja errores en el log.
+        run: python probar_arranque.py
+
   security:
     name: Seguridad (audit del bundle)
     runs-on: ubuntu-latest
