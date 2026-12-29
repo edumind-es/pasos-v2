@@ -108,11 +108,17 @@ export default function ExecutiveDashboardView() {
         return availableTeams.map((team) => ({ id: team.id, name: team.name }));
     }, [availableTeams, currentTeamId, dashboard?.teams]);
 
+    // Los equipos solo se listan con una organización Pro y sin equipo fijado.
+    // Al dejar de cumplirse se vacían en el propio render, sin pasar por un efecto.
+    const listaEquipos = Boolean(isProUser && currentOrganizationId && !currentTeamId);
+    const [listabaEquipos, setListabaEquipos] = useState(listaEquipos);
+    if (listaEquipos !== listabaEquipos) {
+        setListabaEquipos(listaEquipos);
+        if (!listaEquipos) setAvailableTeams([]);
+    }
+
     useEffect(() => {
-        if (!isProUser || !currentOrganizationId || currentTeamId) {
-            setAvailableTeams([]);
-            return;
-        }
+        if (!isProUser || !currentOrganizationId || currentTeamId) return;
 
         let cancelled = false;
         void listOrganizationTeams(currentOrganizationId)
@@ -132,25 +138,27 @@ export default function ExecutiveDashboardView() {
         };
     }, [currentOrganizationId, currentTeamId, isProUser]);
 
-    useEffect(() => {
-        if (selectedBoardId !== 'all' && !scopedBoards.some((board) => board.id === selectedBoardId)) {
-            setSelectedBoardId('all');
-        }
-    }, [scopedBoards, selectedBoardId]);
+    // Un filtro que ya no existe entre las opciones vuelve a «todos».
+    if (selectedBoardId !== 'all' && !scopedBoards.some((board) => board.id === selectedBoardId)) {
+        setSelectedBoardId('all');
+    }
+    if (selectedOwnerLabel !== 'all' && !ownerOptions.some((owner) => owner.owner_label === selectedOwnerLabel)) {
+        setSelectedOwnerLabel('all');
+    }
 
-    useEffect(() => {
-        if (selectedOwnerLabel !== 'all' && !ownerOptions.some((owner) => owner.owner_label === selectedOwnerLabel)) {
-            setSelectedOwnerLabel('all');
-        }
-    }, [ownerOptions, selectedOwnerLabel]);
-
-    useEffect(() => {
+    // Al dejar de ser Pro se descartan los datos del panel.
+    const [eraPro, setEraPro] = useState(isProUser);
+    if (isProUser !== eraPro) {
+        setEraPro(isProUser);
         if (!isProUser) {
             setDashboard(null);
             setLoading(false);
             setError(null);
-            return;
         }
+    }
+
+    useEffect(() => {
+        if (!isProUser) return;
 
         let cancelled = false;
 

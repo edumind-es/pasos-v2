@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Database, HardDrive, RefreshCw, ShieldCheck, Trash2 } from 'lucide-react';
 import { useStore } from '../store/boardStore';
 import { APP_EVENTS_KEY, clearAppEvents, getAllAppEvents } from '../services/appTelemetry';
@@ -52,6 +52,26 @@ function downloadJson(filename: string, value: unknown): void {
     URL.revokeObjectURL(url);
 }
 
+/** Lee lo que Pasos tiene guardado en este navegador. */
+async function leerDiagnostico(): Promise<StorageDiagnostics> {
+    const cacheNames = typeof caches !== 'undefined' ? await caches.keys() : [];
+    const registrations = 'serviceWorker' in navigator
+        ? await navigator.serviceWorker.getRegistrations()
+        : [];
+    const cookieNames = document.cookie
+        ? document.cookie.split('; ').map(cookie => cookie.split('=')[0]).filter(Boolean)
+        : [];
+
+    return {
+        localStorageBytes: estimateStorageBytes(localStorage),
+        sessionStorageBytes: estimateStorageBytes(sessionStorage),
+        localStorageKeys: Object.keys(localStorage).sort(),
+        cookieNames,
+        cacheNames,
+        serviceWorkerScopes: registrations.map(registration => registration.scope),
+    };
+}
+
 export function StorageControlCenter({ onClose }: StorageControlCenterProps) {
     const { boards, boardTemplates } = useStore();
     const [diagnostics, setDiagnostics] = useState<StorageDiagnostics>({
@@ -65,28 +85,13 @@ export function StorageControlCenter({ onClose }: StorageControlCenterProps) {
     const [busyAction, setBusyAction] = useState<'operational' | 'pwa' | 'reset' | null>(null);
     const [confirmReset, setConfirmReset] = useState(false);
 
-    const refreshDiagnostics = useCallback(async () => {
-        const cacheNames = typeof caches !== 'undefined' ? await caches.keys() : [];
-        const registrations = 'serviceWorker' in navigator
-            ? await navigator.serviceWorker.getRegistrations()
-            : [];
-        const cookieNames = document.cookie
-            ? document.cookie.split('; ').map(cookie => cookie.split('=')[0]).filter(Boolean)
-            : [];
-
-        setDiagnostics({
-            localStorageBytes: estimateStorageBytes(localStorage),
-            sessionStorageBytes: estimateStorageBytes(sessionStorage),
-            localStorageKeys: Object.keys(localStorage).sort(),
-            cookieNames,
-            cacheNames,
-            serviceWorkerScopes: registrations.map(registration => registration.scope),
-        });
-    }, []);
+    const refreshDiagnostics = async () => {
+        setDiagnostics(await leerDiagnostico());
+    };
 
     useEffect(() => {
-        void refreshDiagnostics();
-    }, [refreshDiagnostics]);
+        void leerDiagnostico().then(setDiagnostics);
+    }, []);
 
     const handleExportTelemetry = () => {
         downloadJson(`pasos-telemetria-${new Date().toISOString().slice(0, 10)}.json`, getAllAppEvents());

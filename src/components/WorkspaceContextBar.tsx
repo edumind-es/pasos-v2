@@ -84,8 +84,11 @@ export function WorkspaceContextBar({
     } = useStore();
     const [organizations, setOrganizations] = useState<ProOrganizationResponse[]>([]);
     const [teams, setTeams] = useState<ProTeamResponse[]>([]);
-    const [loadingOrganizations, setLoadingOrganizations] = useState(false);
-    const [loadingTeams, setLoadingTeams] = useState(false);
+    const isProUser = currentUser?.mode === 'pro';
+    const claveOrganizaciones = isProUser ? (currentOrganizationId ?? '') : null;
+    const claveEquipos = isProUser && currentOrganizationId ? `${currentOrganizationId}|${currentTeamId ?? ''}` : null;
+    const [loadingOrganizations, setLoadingOrganizations] = useState(claveOrganizaciones !== null);
+    const [loadingTeams, setLoadingTeams] = useState(claveEquipos !== null);
     const [error, setError] = useState<string | null>(null);
     const [showCreateOrganization, setShowCreateOrganization] = useState(false);
     const [showCreateTeam, setShowCreateTeam] = useState(false);
@@ -133,16 +136,32 @@ export function WorkspaceContextBar({
         || selectedOrganization?.role === 'leadership'
     );
 
-    useEffect(() => {
-        if (currentUser?.mode !== 'pro') {
+    // Cada clave identifica la carga que toca (null = ninguna). Al cambiar, «cargando» y el
+    // vaciado de listas se resuelven en el propio render; los efectos de abajo solo piden datos.
+    const [cargaOrganizaciones, setCargaOrganizaciones] = useState(claveOrganizaciones);
+    if (claveOrganizaciones !== cargaOrganizaciones) {
+        setCargaOrganizaciones(claveOrganizaciones);
+        if (claveOrganizaciones === null) {
             setOrganizations([]);
-            setTeams([]);
             setError(null);
-            return;
+        } else {
+            setLoadingOrganizations(true);
         }
+    }
+    const [cargaEquipos, setCargaEquipos] = useState(claveEquipos);
+    if (claveEquipos !== cargaEquipos) {
+        setCargaEquipos(claveEquipos);
+        if (claveEquipos === null) {
+            setTeams([]);
+        } else {
+            setLoadingTeams(true);
+        }
+    }
+
+    useEffect(() => {
+        if (currentUser?.mode !== 'pro') return;
 
         let cancelled = false;
-        setLoadingOrganizations(true);
         listOrganizations()
             .then((payload) => {
                 if (cancelled) return;
@@ -168,13 +187,9 @@ export function WorkspaceContextBar({
     }, [currentOrganizationId, currentUser?.mode, setCurrentOrganization]);
 
     useEffect(() => {
-        if (currentUser?.mode !== 'pro' || !currentOrganizationId) {
-            setTeams([]);
-            return;
-        }
+        if (currentUser?.mode !== 'pro' || !currentOrganizationId) return;
 
         let cancelled = false;
-        setLoadingTeams(true);
         listOrganizationTeams(currentOrganizationId)
             .then((payload) => {
                 if (cancelled) return;
