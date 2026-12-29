@@ -91,13 +91,23 @@ export default defineConfig({
   },
   build: {
     sourcemap: false,
-    rollupOptions: {
+    // Vite 8 empaqueta con Rolldown, que ya no admite `manualChunks` como
+    // objeto. Los mismos dos trozos de terceros, declarados con `codeSplitting`.
+    rolldownOptions: {
       output: {
-        manualChunks: {
-          'react-vendor': ['react', 'react-dom', 'react-router-dom'],
-          'dnd-vendor': ['@dnd-kit/core', '@dnd-kit/sortable', '@dnd-kit/utilities']
-        }
-      }
-    }
+        codeSplitting: {
+          groups: [
+            {
+              name: 'react-vendor',
+              test: /node_modules[\\/](react|react-dom|react-router|react-router-dom|scheduler)[\\/]/,
+            },
+            {
+              name: 'dnd-vendor',
+              test: /node_modules[\\/]@dnd-kit[\\/]/,
+            },
+          ],
+        },
+      },
+    },
   }
 })

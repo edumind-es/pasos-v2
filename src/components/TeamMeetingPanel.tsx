@@ -22,25 +22,32 @@ function isClosedColumn(board: Board, columnId: string): boolean {
     return title.includes('cerrado') || title.includes('hecho') || title.includes('terminado') || title.includes('acordado') || title.includes('completado');
 }
 
+function leerModoReunion(storageKey: string): boolean {
+    try {
+        return window.localStorage.getItem(storageKey) === '1';
+    } catch {
+        return false;
+    }
+}
+
 export function TeamMeetingPanel({ board, readOnly = false }: TeamMeetingPanelProps) {
     const storageKey = `${STORAGE_PREFIX}:${board.id}`;
     const [meetings, setMeetings] = useState<ProBoardMeetingResponse[]>([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
-    const [meetingMode, setMeetingMode] = useState(false);
+    const [meetingMode, setMeetingMode] = useState(() => leerModoReunion(storageKey));
     const [title, setTitle] = useState(`Reunión ${new Date().toLocaleDateString()}`);
     const [summary, setSummary] = useState('');
     const [decisionsText, setDecisionsText] = useState('');
     const [linkedTaskIds, setLinkedTaskIds] = useState<string[]>([]);
     const [submitting, setSubmitting] = useState(false);
 
-    useEffect(() => {
-        try {
-            setMeetingMode(window.localStorage.getItem(storageKey) === '1');
-        } catch {
-            setMeetingMode(false);
-        }
-    }, [storageKey]);
+    // Al cambiar de tablero se recupera su propio modo reunión.
+    const [claveLeida, setClaveLeida] = useState(storageKey);
+    if (storageKey !== claveLeida) {
+        setClaveLeida(storageKey);
+        setMeetingMode(leerModoReunion(storageKey));
+    }
 
     useEffect(() => {
         try {

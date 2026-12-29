@@ -22,14 +22,21 @@ export function useBoardInsights(params: {
     const [remoteInsightsError, setRemoteInsightsError] = useState<string | null>(null);
     const [selectedLearnerKey, setSelectedLearnerKey] = useState<string | null>(null);
 
-    useEffect(() => {
-        if (!isProUser || !currentBoardId || !isClassroomWorkspace) {
+    // Al dejar de haber seguimiento remoto se vacía en el propio render, sin pasar por un efecto.
+    const haySeguimiento = Boolean(isProUser && currentBoardId && isClassroomWorkspace);
+    const [habiaSeguimiento, setHabiaSeguimiento] = useState(haySeguimiento);
+    if (haySeguimiento !== habiaSeguimiento) {
+        setHabiaSeguimiento(haySeguimiento);
+        if (!haySeguimiento) {
             setRemoteInsights(null);
             setRemoteInsightsLoading(false);
             setRemoteInsightsError(null);
             setSelectedLearnerKey(null);
-            return;
         }
+    }
+
+    useEffect(() => {
+        if (!isProUser || !currentBoardId || !isClassroomWorkspace) return;
 
         let cancelled = false;
 
