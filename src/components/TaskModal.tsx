@@ -16,7 +16,7 @@
  * along with this program.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { X, Save, Search, Plus, Image as ImageIcon, Video, Link as LinkIcon, Trash2 } from 'lucide-react';
 import { useBoardStore, useStore, type Attachment, type PedagogicalStatus, type Pictogram } from '../store/boardStore';
 import { sanitizeURL } from '../utils/security';
@@ -98,29 +98,33 @@ export default function TaskModal({ taskId, onClose, readOnly = false }: TaskMod
             ? [{ id: -1, url: task.icon, title: title || task.title }]
             : [];
 
-    // Update local state if task changes externally
-    useEffect(() => {
-        if (!task) return;
-        setTitle(task.title);
-        setDescription(task.description || '');
-        setColor(task.color || '');
-        setTaskType(task.taskType || 'task');
-        setDurationMinutes(task.durationSeconds ? Math.round(task.durationSeconds / 60).toString() : '');
-        setObjective(task.objective || '');
-        setSupportText(task.supportText || '');
-        setExpectedEvidence(task.expectedEvidence || '');
-        setNextStep(task.nextStep || '');
-        setPedagogicalStatus(task.pedagogicalStatus || 'not_started');
-        setStartDate(task.startDate ? task.startDate.slice(0, 10) : '');
-        setDueDate(task.dueDate ? task.dueDate.slice(0, 10) : '');
-        setOwnerLabel(task.ownerLabel || '');
-        setEffortPoints(task.effortPoints ? String(task.effortPoints) : '');
-        setDependencyTaskIds(task.dependencyTaskIds || []);
-        setPictograms(task.pictograms || []);
-        setAttachments(task.attachments || []);
-        setFormError(null);
-        setPendingDelete(false);
-    }, [task]);
+    // Si la tarea cambia desde fuera, el formulario se rehace en el propio render
+    // (sin efecto: no llega a pintarse con los valores anteriores).
+    const [tareaVolcada, setTareaVolcada] = useState(task);
+    if (task !== tareaVolcada) {
+        setTareaVolcada(task);
+        if (task) {
+            setTitle(task.title);
+            setDescription(task.description || '');
+            setColor(task.color || '');
+            setTaskType(task.taskType || 'task');
+            setDurationMinutes(task.durationSeconds ? Math.round(task.durationSeconds / 60).toString() : '');
+            setObjective(task.objective || '');
+            setSupportText(task.supportText || '');
+            setExpectedEvidence(task.expectedEvidence || '');
+            setNextStep(task.nextStep || '');
+            setPedagogicalStatus(task.pedagogicalStatus || 'not_started');
+            setStartDate(task.startDate ? task.startDate.slice(0, 10) : '');
+            setDueDate(task.dueDate ? task.dueDate.slice(0, 10) : '');
+            setOwnerLabel(task.ownerLabel || '');
+            setEffortPoints(task.effortPoints ? String(task.effortPoints) : '');
+            setDependencyTaskIds(task.dependencyTaskIds || []);
+            setPictograms(task.pictograms || []);
+            setAttachments(task.attachments || []);
+            setFormError(null);
+            setPendingDelete(false);
+        }
+    }
 
     if (!task) return null;
 

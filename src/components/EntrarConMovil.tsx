@@ -35,42 +35,51 @@ type Fase =
     | { tipo: 'qr'; entrada: EntradaMovil; qr: string; caducaEn: number }
     | { tipo: 'fin'; mensaje: string };
 
+/** Pide un QR nuevo al backend y devuelve la fase que toca enseñar; nunca rechaza. */
+async function pedirQr(): Promise<Fase> {
+    try {
+        const entrada = await iniciarEntradaMovil();
+        const { default: QRCode } = await import('qrcode');
+        const qr = await QRCode.toDataURL(entrada.enlace, {
+            width: 360,
+            margin: 2,
+            color: { dark: '#111111', light: '#ffffff' },
+        });
+        return { tipo: 'qr', entrada, qr, caducaEn: Date.now() + entrada.caduca_en * 1000 };
+    } catch (error) {
+        return {
+            tipo: 'fin',
+            mensaje:
+                error instanceof PasosApiError && error.status === 429
+                    ? 'Se han pedido demasiados QR en la última hora. Espera un poco o entra con EDUmind SSO.'
+                    : 'No se pudo generar el QR. Comprueba la conexión e inténtalo otra vez.',
+        };
+    }
+}
+
 export function EntrarConMovilDialog({ onClose, onAprobada }: { onClose: () => void; onAprobada: () => void }) {
     const [fase, setFase] = useState<Fase>({ tipo: 'cargando' });
     const [ahora, setAhora] = useState(() => Date.now());
     // En una ref para que un redibujado del padre no reinicie el sondeo.
     const onAprobadaRef = useRef(onAprobada);
-    onAprobadaRef.current = onAprobada;
+    useEffect(() => { onAprobadaRef.current = onAprobada; }, [onAprobada]);
     const cerrarRef = useRef<HTMLButtonElement>(null);
 
-    async function generarQr() {
+    function mostrar(siguiente: Fase) {
+        if (siguiente.tipo === 'qr') setAhora(Date.now());
+        setFase(siguiente);
+    }
+
+    async function generarOtroQr() {
         setFase({ tipo: 'cargando' });
-        try {
-            const entrada = await iniciarEntradaMovil();
-            const { default: QRCode } = await import('qrcode');
-            const qr = await QRCode.toDataURL(entrada.enlace, {
-                width: 360,
-                margin: 2,
-                color: { dark: '#111111', light: '#ffffff' },
-            });
-            const t = Date.now();
-            setAhora(t);
-            setFase({ tipo: 'qr', entrada, qr, caducaEn: t + entrada.caduca_en * 1000 });
-        } catch (error) {
-            setFase({
-                tipo: 'fin',
-                mensaje:
-                    error instanceof PasosApiError && error.status === 429
-                        ? 'Se han pedido demasiados QR en la última hora. Espera un poco o entra con EDUmind SSO.'
-                        : 'No se pudo generar el QR. Comprueba la conexión e inténtalo otra vez.',
-            });
-        }
+        mostrar(await pedirQr());
     }
 
     // Al abrir se genera el QR una sola vez; nunca se renueva solo
     // (Authentik admite 20 solicitudes por hora desde el servidor).
     useEffect(() => {
-        void generarQr();
+        // La fase inicial ya es «cargando».
+        void pedirQr().then(mostrar);
         cerrarRef.current?.focus();
         const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
         window.addEventListener('keydown', onKey);
@@ -149,7 +158,7 @@ export function EntrarConMovilDialog({ onClose, onAprobada }: { onClose: () => v
                         <p role="alert" className="text-sm text-sub">{fase.mensaje}</p>
                         <button
                             type="button"
-                            onClick={() => void generarQr()}
+                            onClick={() => void generarOtroQr()}
                             className="flex w-full items-center justify-center gap-2 rounded-2xl bg-mint py-3 font-bold text-bg0 hover:bg-mint/90"
                         >
                             <Smartphone className="h-5 w-5" />
