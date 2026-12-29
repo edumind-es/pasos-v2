@@ -39,7 +39,9 @@ export default function Login() {
     const location = useLocation();
     const { currentUser, login, createBoard, setActiveBoard, mergeBoardsForOwner } = useStore();
 
-    const [mode, setMode] = useState<'express' | 'identified' | 'pro'>('express');
+    // ?sso=1: se vuelve de Authentik (recarga) o se aprobó en el móvil (navegación interna).
+    const vuelveDelSso = new URLSearchParams(location.search).get('sso') === '1';
+    const [mode, setMode] = useState<'express' | 'identified' | 'pro'>(vuelveDelSso ? 'pro' : 'express');
     const [username, setUsername] = useState('');
     // Toda sesión local es docente: el alumnado no inicia sesión, entra por /codigo.
     const role: UserRole = 'teacher';
@@ -49,7 +51,17 @@ export default function Login() {
     const [proPassword, setProPassword] = useState('');
     const [proDisplayName, setProDisplayName] = useState('');
     const [proError, setProError] = useState<string | null>(null);
-    const [proLoading, setProLoading] = useState(false);
+    const [proLoading, setProLoading] = useState(vuelveDelSso);
+    // Si ?sso=1 llega con la pantalla ya montada, se pasa a «cargando» en el propio render.
+    const [busquedaVista, setBusquedaVista] = useState(location.search);
+    if (location.search !== busquedaVista) {
+        setBusquedaVista(location.search);
+        if (vuelveDelSso) {
+            setMode('pro');
+            setProLoading(true);
+            setProError(null);
+        }
+    }
 
     useEffect(() => {
         if (!currentUser) return;
@@ -108,10 +120,6 @@ export default function Login() {
         const safeNext = nextPath.startsWith('/') && !nextPath.startsWith('//') && !nextPath.startsWith('/api/')
             ? nextPath
             : '/';
-
-        setMode('pro');
-        setProLoading(true);
-        setProError(null);
 
         completeSsoLogin()
             .then(async (authResponse) => {

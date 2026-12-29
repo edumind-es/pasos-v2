@@ -73,11 +73,10 @@ export default function AgendaView() {
     const [creatingFeed, setCreatingFeed] = useState<'personal' | 'team' | null>(null);
     const [copiedUrl, setCopiedUrl] = useState<string | null>(null);
 
-    useEffect(() => {
-        if (scopeType === 'team' && !currentTeamId) {
-            setScopeType('personal');
-        }
-    }, [currentTeamId, scopeType]);
+    // Sin equipo activo no hay alcance de equipo: se corrige en el propio render.
+    if (scopeType === 'team' && !currentTeamId) {
+        setScopeType('personal');
+    }
 
     useEffect(() => {
         let cancelled = false;

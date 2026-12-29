@@ -192,6 +192,46 @@ function SegButton({ active, onClick, disabled, children }: { active: boolean; o
 
 const GRID_COLS = 'grid-cols-[18rem_repeat(21,minmax(3rem,1fr))]';
 
+/** Cabecera de días. Va fuera de la vista para que React no la remonte en cada render. */
+function DayGridHeader({ horizon }: { horizon: Date[] }) {
+    return (
+        <div className={`mb-3 grid ${GRID_COLS} gap-2 font-mono text-[11px] font-bold uppercase tracking-wide text-sub`}>
+            <div className="px-3 py-2">Item</div>
+            {horizon.map((day) => (
+                <div key={day.toISOString()} className={`px-1 py-2 text-center ${sameDay(day, new Date()) ? 'font-black text-fisico' : day.getDay() === 1 ? 'text-mental' : ''}`}>
+                    {day.toLocaleDateString('es', { day: '2-digit', month: 'short' })}
+                </div>
+            ))}
+        </div>
+    );
+}
+
+/** Pista con la barra de una tarea. Fuera de la vista: así la barra no pierde el foco al redibujar. */
+function BarTrack({ item, horizon, onOpen }: { item: TimelineItem; horizon: Date[]; onOpen: () => void }) {
+    const window = findBarWindow(item, horizon);
+    return (
+        <div className="relative col-span-21 grid grid-cols-[repeat(21,minmax(3rem,1fr))] rounded-lg border border-lme-border bg-lme-background px-1 py-3">
+            {horizon.map((day) => (
+                <div key={day.toISOString()} className={`border-l border-lme-border/40 first:border-l-0 ${sameDay(day, new Date()) ? 'bg-fisico/5' : ''}`} />
+            ))}
+            {window && (
+                <button
+                    type="button"
+                    onClick={onOpen}
+                    className={`absolute top-1/2 h-8 -translate-y-1/2 truncate rounded px-3 text-left text-xs font-semibold shadow-sm ${barTone(item)}`}
+                    style={{
+                        left: `calc(${(window.startIndex / horizon.length) * 100}% + 0.25rem)`,
+                        width: `calc(${(window.span / horizon.length) * 100}% - 0.5rem)`,
+                    }}
+                    title={`${item.title} — ${itemStatusLabel(item)}`}
+                >
+                    <span className="truncate">{item.title}</span>
+                </button>
+            )}
+        </div>
+    );
+}
+
 export default function TimelineView() {
     const navigate = useNavigate();
     const location = useLocation();
@@ -212,11 +252,10 @@ export default function TimelineView() {
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
 
-    useEffect(() => {
-        if (scopeType === 'team' && !currentTeamId) {
-            setScopeType('personal');
-        }
-    }, [currentTeamId, scopeType]);
+    // Sin equipo activo no hay alcance de equipo: se corrige en el propio render.
+    if (scopeType === 'team' && !currentTeamId) {
+        setScopeType('personal');
+    }
 
     const scopedBoards = useMemo(() => boards.filter((board) => {
         if (scopeType === 'team') {
@@ -228,11 +267,10 @@ export default function TimelineView() {
         return !board.teamId;
     }), [boards, currentOrganizationId, currentTeamId, scopeType]);
 
-    useEffect(() => {
-        if (boardFilter !== 'all' && !scopedBoards.some((board) => board.id === boardFilter)) {
-            setBoardFilter('all');
-        }
-    }, [boardFilter, scopedBoards]);
+    // Si el tablero filtrado ya no está en el alcance, se vuelve a «todos».
+    if (boardFilter !== 'all' && !scopedBoards.some((board) => board.id === boardFilter)) {
+        setBoardFilter('all');
+    }
 
     useEffect(() => {
         let cancelled = false;
@@ -297,44 +335,6 @@ export default function TimelineView() {
         setActiveBoard(item.boardId);
         navigate(getBoardWorkspacePath(board ?? boards.find((c) => c.id === item.boardId) ?? null));
     };
-
-    function DayGridHeader() {
-        return (
-            <div className={`mb-3 grid ${GRID_COLS} gap-2 font-mono text-[11px] font-bold uppercase tracking-wide text-sub`}>
-                <div className="px-3 py-2">Item</div>
-                {horizon.map((day) => (
-                    <div key={day.toISOString()} className={`px-1 py-2 text-center ${sameDay(day, new Date()) ? 'font-black text-fisico' : day.getDay() === 1 ? 'text-mental' : ''}`}>
-                        {day.toLocaleDateString('es', { day: '2-digit', month: 'short' })}
-                    </div>
-                ))}
-            </div>
-        );
-    }
-
-    function BarTrack({ item, board }: { item: TimelineItem; board: Board | null }) {
-        const window = findBarWindow(item, horizon);
-        return (
-            <div className="relative col-span-21 grid grid-cols-[repeat(21,minmax(3rem,1fr))] rounded-lg border border-lme-border bg-lme-background px-1 py-3">
-                {horizon.map((day) => (
-                    <div key={day.toISOString()} className={`border-l border-lme-border/40 first:border-l-0 ${sameDay(day, new Date()) ? 'bg-fisico/5' : ''}`} />
-                ))}
-                {window && (
-                    <button
-                        type="button"
-                        onClick={() => openItemBoard(item, board)}
-                        className={`absolute top-1/2 h-8 -translate-y-1/2 truncate rounded px-3 text-left text-xs font-semibold shadow-sm ${barTone(item)}`}
-                        style={{
-                            left: `calc(${(window.startIndex / horizon.length) * 100}% + 0.25rem)`,
-                            width: `calc(${(window.span / horizon.length) * 100}% - 0.5rem)`,
-                        }}
-                        title={`${item.title} — ${itemStatusLabel(item)}`}
-                    >
-                        <span className="truncate">{item.title}</span>
-                    </button>
-                )}
-            </div>
-        );
-    }
 
     return (
         <div className="min-h-screen bg-lme-background text-lme-text">
@@ -403,7 +403,7 @@ export default function TimelineView() {
                             {!loading && !error && overview && (
                                 <div className="mt-4 overflow-x-auto">
                                     <div className="min-w-[900px]">
-                                        <DayGridHeader />
+                                        <DayGridHeader horizon={horizon} />
                                         <div className="space-y-4">
                                             {viewMode === 'timeline' ? (
                                                 groupedByBoard.length === 0 ? (
@@ -423,7 +423,7 @@ export default function TimelineView() {
                                                                         <p className="text-sm font-semibold text-ink">{item.title}</p>
                                                                         <p className="mt-1 font-mono text-[11px] text-sub">{item.ownerLabel || 'Sin responsable'} · {item.effortPoints} pts</p>
                                                                     </div>
-                                                                    <BarTrack item={item} board={group.board} />
+                                                                    <BarTrack item={item} horizon={horizon} onOpen={() => openItemBoard(item, group.board)} />
                                                                 </div>
                                                             ))}
                                                         </div>
@@ -441,7 +441,7 @@ export default function TimelineView() {
                                                             <p className="mt-1 font-mono text-[11px] text-sub">{item.boardTitle} · {item.ownerLabel || 'Sin responsable'} · {item.effortPoints} pts</p>
                                                             <p className="mt-2 font-mono text-[10px] uppercase tracking-wide text-sub">{itemStatusLabel(item)}</p>
                                                         </div>
-                                                        <BarTrack item={item} board={null} />
+                                                        <BarTrack item={item} horizon={horizon} onOpen={() => openItemBoard(item, null)} />
                                                     </div>
                                                 ))
                                             )}
