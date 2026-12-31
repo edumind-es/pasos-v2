@@ -254,11 +254,11 @@ export default function TaskModal({ taskId, onClose, readOnly = false }: TaskMod
                             value={title}
                             onChange={e => setTitle(e.target.value)}
                             disabled={readOnly}
-                            className="flex-1 bg-transparent text-2xl font-bold text-white placeholder-white/30 focus:outline-none"
+                            className="flex-1 bg-transparent text-2xl font-bold text-ink placeholder:text-sub/60 focus:outline-none"
                             placeholder="Título de la tarea..."
                             id="task-modal-title"
                         />
-                        <button type="button" onClick={onClose} aria-label="Cerrar" className="mt-1 text-sub hover:text-white transition-colors shrink-0">
+                        <button type="button" onClick={onClose} aria-label="Cerrar" className="mt-1 text-sub hover:text-ink transition-colors shrink-0">
                             <X className="w-6 h-6" />
                         </button>
                     </div>
@@ -555,7 +555,7 @@ export default function TaskModal({ taskId, onClose, readOnly = false }: TaskMod
                                     />
                                 ))}
                                 {color && (
-                                    <button type="button" onClick={() => setColor('')} className="p-1 px-2 text-xs text-sub hover:text-white">
+                                    <button type="button" onClick={() => setColor('')} className="p-1 px-2 text-xs text-sub hover:text-ink">
                                         Limpiar
                                     </button>
                                 )}
@@ -653,7 +653,7 @@ export default function TaskModal({ taskId, onClose, readOnly = false }: TaskMod
                         <Trash2 className="w-4 h-4" /> {pendingDelete ? 'Confirmar eliminación' : 'Eliminar Tarea'}
                     </button>
                     <div className="flex flex-col-reverse gap-3 sm:flex-row">
-                        <button type="button" onClick={onClose} className="px-6 py-2 rounded-xl text-sub font-medium hover:text-white transition-colors">
+                        <button type="button" onClick={onClose} className="px-6 py-2 rounded-xl text-sub font-medium hover:text-ink transition-colors">
                             Cancelar
                         </button>
                         <button type="button" disabled={readOnly} onClick={handleSave} className="px-6 py-2 bg-mint text-bg0 font-bold rounded-xl hover:bg-mint/90 transition-colors shadow-lg shadow-mint/20 flex items-center justify-center gap-2 disabled:cursor-not-allowed disabled:opacity-50">

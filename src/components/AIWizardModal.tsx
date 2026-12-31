@@ -186,11 +186,11 @@ export default function AIWizardModal({ onClose, initialInput, initialFileName, 
                             <Sparkles className="w-5 h-5 text-white" />
                         </div>
                         <div>
-                            <h2 className="text-xl font-bold text-white">Crear tablero desde Markdown</h2>
+                            <h2 className="text-xl font-bold text-ink">Crear tablero desde Markdown</h2>
                             <p className="text-xs text-sub">Pega la sesión que te ha generado la IA, sube el .md o escribe una lista de pasos</p>
                         </div>
                     </div>
-                    <button onClick={onClose} className="text-sub hover:text-white transition-colors p-1" aria-label="Cerrar">
+                    <button onClick={onClose} className="text-sub hover:text-ink transition-colors p-1" aria-label="Cerrar">
                         <X className="w-6 h-6" />
                     </button>
                 </div>
@@ -335,7 +335,7 @@ export default function AIWizardModal({ onClose, initialInput, initialFileName, 
 
                 {/* Footer */}
                 <div className="p-6 border-t border-line bg-black/20 flex justify-end gap-3">
-                    <button onClick={onClose} className="px-6 py-2 rounded-xl text-sub font-medium hover:text-white transition-colors">
+                    <button onClick={onClose} className="px-6 py-2 rounded-xl text-sub font-medium hover:text-ink transition-colors">
                         Cancelar
                     </button>
                     <button
