@@ -84,6 +84,14 @@ export default function AIWizardModal({ onClose, initialInput, initialFileName, 
             .filter(group => group.count > 0);
     }, [session]);
 
+    // Pasos que saldrán del texto pegado (cuando no es una plantilla de sesión).
+    // Se cuentan con el mismo lector que crea el tablero: los títulos («# …»),
+    // las columnas («## …») y las líneas en blanco no son pasos.
+    const pasosDetectados = useMemo(() => {
+        if (session || !input.trim()) return 0;
+        return parseInputToBoard(input).board.tasks?.length ?? 0;
+    }, [input, session]);
+
     const loadFile = async (file: File | null) => {
         if (!file) return;
         setError(null);
@@ -186,11 +194,11 @@ export default function AIWizardModal({ onClose, initialInput, initialFileName, 
                             <Sparkles className="w-5 h-5 text-white" />
                         </div>
                         <div>
-                            <h2 className="text-xl font-bold text-white">Crear tablero desde Markdown</h2>
+                            <h2 className="text-xl font-bold text-ink">Crear tablero desde Markdown</h2>
                             <p className="text-xs text-sub">Pega la sesión que te ha generado la IA, sube el .md o escribe una lista de pasos</p>
                         </div>
                     </div>
-                    <button onClick={onClose} className="text-sub hover:text-white transition-colors p-1" aria-label="Cerrar">
+                    <button onClick={onClose} className="text-sub hover:text-ink transition-colors p-1" aria-label="Cerrar">
                         <X className="w-6 h-6" />
                     </button>
                 </div>
@@ -221,7 +229,10 @@ export default function AIWizardModal({ onClose, initialInput, initialFileName, 
                                     <p className="text-sm text-ink font-medium truncate">
                                         {fileName ? `Archivo cargado: ${fileName}` : 'Suelta aquí tu archivo de sesión (.md)'}
                                     </p>
-                                    <p className="text-xs text-sub">Se lee en tu dispositivo; no se envía a ningún servidor</p>
+                                    <p className="text-xs text-sub">
+                                        El archivo se lee en tu dispositivo y no se sube a ningún servidor. Los títulos de los
+                                        pasos sí se envían a ARASAAC si dejas activados los pictogramas automáticos.
+                                    </p>
                                 </div>
                             </div>
                             <button
@@ -253,11 +264,11 @@ export default function AIWizardModal({ onClose, initialInput, initialFileName, 
                         />
                         <div className="flex justify-between items-center text-xs text-sub">
                             <span>Admite plantilla de sesión, Markdown, texto plano y JSON</span>
-                            {input.length > 0 && (
+                            {(session || pasosDetectados > 0) && (
                                 <span className="text-vio">
                                     {session
                                         ? `${session.steps.length} pasos de sesión detectados`
-                                        : `${input.split('\n').filter(l => l.trim()).length} pasos detectados`}
+                                        : pasosDetectados === 1 ? '1 paso detectado' : `${pasosDetectados} pasos detectados`}
                                 </span>
                             )}
                         </div>
@@ -310,20 +321,35 @@ export default function AIWizardModal({ onClose, initialInput, initialFileName, 
                         </div>
                     )}
 
-                    <div className="bg-black/20 p-4 rounded-xl flex items-center justify-between border border-line/50">
-                        <div className="flex items-center gap-3">
-                            <div className={`w-10 h-10 rounded-lg flex items-center justify-center transition-colors ${usePictograms ? 'bg-mint/20 text-mint' : 'bg-lme-surface text-sub'}`}>
-                                <ImageIcon className="w-5 h-5" />
+                    <div className="bg-black/20 p-4 rounded-xl border border-line/50 space-y-3">
+                        <div className="flex items-center justify-between gap-3">
+                            <div className="flex items-center gap-3">
+                                <div className={`w-10 h-10 rounded-lg flex items-center justify-center transition-colors ${usePictograms ? 'bg-mint/20 text-mint' : 'bg-lme-surface text-sub'}`}>
+                                    <ImageIcon className="w-5 h-5" />
+                                </div>
+                                <div>
+                                    <h3 className="text-sm font-bold text-ink">Pictogramas Automáticos</h3>
+                                    <p className="text-xs text-sub">Busca en ARASAAC la imagen de cada paso</p>
+                                </div>
                             </div>
-                            <div>
-                                <h3 className="text-sm font-bold text-ink">Pictogramas Automáticos</h3>
-                                <p className="text-xs text-sub">Busca en ARASAAC la imagen de cada paso</p>
-                            </div>
+                            <label className="relative inline-flex items-center cursor-pointer">
+                                <input
+                                    type="checkbox"
+                                    checked={usePictograms}
+                                    onChange={e => setUsePictograms(e.target.checked)}
+                                    className="sr-only peer"
+                                    aria-label="Pictogramas automáticos"
+                                    aria-describedby="aviso-pictogramas-automaticos"
+                                />
+                                <div className="w-11 h-6 bg-lme-surface peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-mint"></div>
+                            </label>
                         </div>
-                        <label className="relative inline-flex items-center cursor-pointer">
-                            <input type="checkbox" checked={usePictograms} onChange={e => setUsePictograms(e.target.checked)} className="sr-only peer" aria-label="Pictogramas automáticos" />
-                            <div className="w-11 h-6 bg-lme-surface peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-mint"></div>
-                        </label>
+                        {/* Lo que sale del navegador, dicho junto al interruptor que lo decide. */}
+                        <p id="aviso-pictogramas-automaticos" className="text-sm text-ink">
+                            {usePictograms
+                                ? 'Mientras esté activado, al crear el tablero el título de cada paso (entero o por partes) se envía a ARASAAC para buscar su pictograma. No pongas nombres de alumnos en los títulos, o desactívalo.'
+                                : 'Desactivado: al crear el tablero no se envía nada a ARASAAC. Podrás elegir los pictogramas a mano en cada paso.'}
+                        </p>
                     </div>
 
                     {error && (
@@ -335,7 +361,7 @@ export default function AIWizardModal({ onClose, initialInput, initialFileName, 
 
                 {/* Footer */}
                 <div className="p-6 border-t border-line bg-black/20 flex justify-end gap-3">
-                    <button onClick={onClose} className="px-6 py-2 rounded-xl text-sub font-medium hover:text-white transition-colors">
+                    <button onClick={onClose} className="px-6 py-2 rounded-xl text-sub font-medium hover:text-ink transition-colors">
                         Cancelar
                     </button>
                     <button

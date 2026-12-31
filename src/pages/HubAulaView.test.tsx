@@ -3,10 +3,12 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-// El asistente busca pictogramas en ARASAAC: en pruebas no hay red.
-vi.mock('../services/pictogramService', () => ({ autoAssignPictogramsToTasks: vi.fn(async () => undefined) }));
+// El asistente busca pictogramas en ARASAAC: en pruebas no hay red (el `fetch`
+// de src/test/setup.ts falla siempre) y el tablero nace sin pictogramas.
+// Antes se simulaba aquí un módulo que ya no existe y la prueba salía a la red.
 import HubAulaView from './HubAulaView';
 import { useStore, type Board } from '../store/boardStore';
+import { vaciarMemoriaDeBusquedas } from '../utils/arasaac';
 
 function tablero(id: string, meta: Board['meta']): Board {
     return { id, title: id, ownerId: 'docente', columns: [], tasks: [], createdAt: 1, meta };
@@ -23,6 +25,9 @@ function montar(boards: Board[], ruta = '/aula/hub') {
 
 describe('HubAulaView', () => {
     beforeEach(() => {
+        vi.mocked(fetch).mockClear();
+        vaciarMemoriaDeBusquedas();
+        vi.spyOn(console, 'error').mockImplementation(() => {});
         useStore.setState({ hubByUser: {} });
     });
 
@@ -103,6 +108,9 @@ describe('HubAulaView', () => {
         const nuevo = useStore.getState().boards.find(b => b.id !== 'Dictado');
         expect(nuevo?.meta?.subject).toBe('Lengua');
         expect(nuevo?.tasks.length).toBeGreaterThan(0);
+        // Sin red: una sola consulta fallida y ningún paso se queda esperando.
+        expect(vi.mocked(fetch)).toHaveBeenCalledTimes(1);
+        expect(nuevo?.tasks.every(t => !t.pictograms?.length)).toBe(true);
     });
 
     it('el horario se prepara por semanas: asignar «solo ese día» pone la fecha al tablero y no afecta a la semana siguiente', async () => {

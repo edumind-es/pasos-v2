@@ -45,7 +45,7 @@ const FAQS_GENERAL: FAQItem[] = [
     },
     {
         question: "¿Mis datos están seguros?",
-        answer: "En modo local, tus datos permanecen en este navegador y no se envían a servicios de analítica. En modo Pro, la autenticación ya pasa por backend con cookies seguras y token de acceso, pero la sincronización completa del trabajo diario todavía se está desplegando fase a fase."
+        answer: "En modo local, tus datos permanecen en este navegador y no se envían a servicios de analítica. Lo único que sale son las búsquedas de pictogramas, que van de tu navegador a ARASAAC: el título de cada paso (entero o por partes) si creas el tablero desde Markdown con los pictogramas automáticos activados, y lo que escribas en el buscador de pictogramas de una tarea. Por eso conviene no poner nombres de alumnos en los títulos, o desactivar los pictogramas automáticos. En modo Pro, la autenticación ya pasa por backend con cookies seguras y token de acceso, pero la sincronización completa del trabajo diario todavía se está desplegando fase a fase."
     },
     {
         question: "¿Qué es el modo Express?",
@@ -138,10 +138,12 @@ export function FAQ() {
         return (
             <button
                 onClick={() => setIsOpen(true)}
-                className="fixed bottom-6 left-6 z-dropdown-backdrop w-14 h-14 rounded-full bg-lme-primary hover:bg-lme-primary-dark text-white shadow-2xl flex items-center justify-center transition-all hover:scale-110 group"
+                className="pasos-ayuda-flotante fixed bottom-4 left-2 xl:bottom-6 xl:left-3 z-dropdown-backdrop w-11 h-11 xl:w-14 xl:h-14 rounded-full bg-lme-primary hover:bg-lme-primary-dark text-white shadow-2xl flex items-center justify-center transition-all hover:scale-110 group"
                 aria-label="Abrir Ayuda"
             >
-                <HelpCircle className="w-8 h-8" />
+                {/* En el margen lateral de la página y más pequeño en pantallas estrechas:
+                    así no pisa las tarjetas ni «Añadir tarea» de la primera columna. */}
+                <HelpCircle className="w-6 h-6 xl:w-8 xl:h-8" />
                 <span className="absolute -top-1 -right-1 w-4 h-4 bg-lme-secondary rounded-full flex items-center justify-center text-[10px] font-bold animate-pulse">
                     i
                 </span>

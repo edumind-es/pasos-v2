@@ -144,8 +144,9 @@ export function AccessibilityControls() {
                             <div className="grid grid-cols-2 gap-2">
                                 <button
                                     onClick={() => setVisualMode('eink')}
+                                    aria-pressed={visualMode === 'eink'}
                                     className={`px-3 py-2 rounded-lg text-sm transition-all ${visualMode === 'eink'
-                                        ? 'bg-mint/10 border-2 border-mint text-mint font-bold'
+                                        ? 'bg-mint/10 border-2 border-mint text-ink font-bold'
                                         : 'bg-lme-surface border border-lme-border text-ink hover:bg-white/5'
                                         }`}
                                 >
@@ -154,8 +155,9 @@ export function AccessibilityControls() {
                                 </button>
                                 <button
                                     onClick={() => setVisualMode('edumind')}
+                                    aria-pressed={visualMode === 'edumind'}
                                     className={`px-3 py-2 rounded-lg text-sm transition-all ${visualMode === 'edumind'
-                                        ? 'bg-mint/10 border-2 border-mint text-mint font-bold'
+                                        ? 'bg-mint/10 border-2 border-mint text-ink font-bold'
                                         : 'bg-lme-surface border border-lme-border text-ink hover:bg-white/5'
                                         }`}
                                 >
@@ -180,8 +182,9 @@ export function AccessibilityControls() {
                                                 applyEinkMode(value);
                                             }}
                                             title={help}
+                                            aria-pressed={einkMode === value}
                                             className={`px-2 py-2 rounded-lg text-sm transition-all ${einkMode === value
-                                                ? 'bg-mint/10 border-2 border-mint text-mint font-bold'
+                                                ? 'bg-mint/10 border-2 border-mint text-ink font-bold'
                                                 : 'bg-lme-surface border border-lme-border text-ink hover:bg-white/5'
                                                 }`}
                                         >
@@ -236,8 +239,9 @@ export function AccessibilityControls() {
                                     <button
                                         key={key}
                                         onClick={() => handleFontFamilyChange(key as FontFamily)}
+                                        aria-pressed={settings.fontFamily === key}
                                         className={`w-full text-left px-3 py-2 rounded-lg transition-all ${settings.fontFamily === key
-                                            ? 'bg-mint/10 border-2 border-mint text-mint font-bold'
+                                            ? 'bg-mint/10 border-2 border-mint text-ink font-bold'
                                             : 'bg-lme-surface border border-lme-border text-ink hover:bg-white/5'
                                             }`}
                                         style={{ fontFamily: option.family }}

@@ -109,6 +109,16 @@ function PresentView() {
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [focus, focusIndex, orderedTasks.length, kioskMode]);
 
+    // El modo foco ocupa toda la pantalla y su barra inferior va de lado a lado:
+    // se marca en <html> para que el botón flotante de ayuda suba por encima de
+    // la barra y no tape «Anterior» (regla en index.css).
+    const focoActivo = Boolean(focus);
+    useEffect(() => {
+        if (!focoActivo) return undefined;
+        document.documentElement.classList.add('pasos-foco-activo');
+        return () => document.documentElement.classList.remove('pasos-foco-activo');
+    }, [focoActivo]);
+
     // Teclado en la rejilla de varios pasos
     useEffect(() => {
         if (!multiOpen) return undefined;
@@ -210,7 +220,7 @@ function PresentView() {
                     </div>
 
                     {/* Contenido de la tarea */}
-                    <div className="flex-1 overflow-y-auto px-4 py-6 sm:px-8">
+                    <div className="flex-1 overflow-y-auto px-4 pt-6 pb-24 sm:px-8">
                         <div className="mx-auto flex max-w-5xl flex-col items-center gap-6 text-center">
                             <h2 className="text-4xl font-black leading-tight text-ink sm:text-6xl" style={{ textWrap: 'balance' }}>{focus.task.title}</h2>
 
