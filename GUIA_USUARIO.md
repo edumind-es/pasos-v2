@@ -57,9 +57,12 @@ Menú **Herramientas** de la barra superior:
   plantilla personalizada y duplicarse para otro grupo.
 - **Crear desde Markdown** (botón morado del tablero): pega la sesión generada con IA, sube el .md o escribe una lista y Pasos la convierte en tablero.
   A pesar del nombre, **no usa ningún modelo de IA**: es un analizador de texto que corre
-  en tu navegador. Solo los títulos de las tareas se envían a ARASAAC para buscar
-  pictogramas; no escribas nombres de alumnos en los títulos si no quieres que salgan de
-  tu dispositivo.
+  en tu navegador. Con **Pictogramas automáticos** activado (lo está por defecto), al
+  crear el tablero el título de cada paso —entero o por partes— se envía de tu navegador
+  a ARASAAC para buscar su pictograma; esto ocurre también sin cuenta. No escribas
+  nombres de alumnos en los títulos o desactiva el interruptor: desactivado no se envía
+  nada. Si para un paso no hay un pictograma que corresponda de verdad, se queda sin él
+  y puedes elegirlo a mano (apartado 3). Detalle en [PRIVACIDAD.md](PRIVACIDAD.md).
 - **Sesión en `.md`**: arrastra sobre el tablero un archivo Markdown con la plantilla de
   sesión (la FAQ incluye el prompt para generarla) y Pasos crea las columnas Apertura,
   Núcleo, Cierre y Recordatorios. El archivo se lee en tu dispositivo.
@@ -128,7 +131,9 @@ navegador no tenga en caché ni nada del modo Pro.
   (eventos de uso que nunca salen del navegador), borrar el progreso del alumnado, vaciar
   cachés y restablecer todo.
 - No hay analítica ni rastreadores de terceros. Al abrir la app no se conecta con nadie;
-  solo con `arasaac.org` al buscar pictogramas y con `pasos.edumind.es/api` en modo Pro.
+  solo con `arasaac.org` al buscar pictogramas (a mano en una tarea, o de forma
+  automática al crear un tablero desde Markdown) y al mostrar sus imágenes, y con
+  `pasos.edumind.es/api` en modo Pro.
 
 ## 11. Problemas frecuentes
 

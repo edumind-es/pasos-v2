@@ -4,7 +4,7 @@ Documento honesto sobre qué datos guarda esta aplicación, dónde, y durante
 cuánto tiempo. Escrito para que un centro educativo pueda decidir con
 conocimiento de causa, no para cubrir el expediente.
 
-Última revisión: 25 de agosto de 2026.
+Última revisión: 31 de diciembre de 2026.
 
 ## Dónde viven los datos
 
@@ -12,13 +12,45 @@ Pasos tiene **dos modos** y la diferencia importa mucho:
 
 | | Dónde vive | Quién puede leerlo |
 |---|---|---|
-| **Local** (sin cuenta) | Solo en el navegador, en `localStorage` | Solo quien use ese dispositivo |
+| **Local** (sin cuenta) | Solo en el navegador, en `localStorage` (salvo las búsquedas de pictogramas, más abajo) | Solo quien use ese dispositivo |
 | **Pro** (con cuenta) | PostgreSQL, en el servidor de EDUmind | El servidor, en claro |
 
 En modo Pro **los datos no están cifrados en el servidor**. Esto es distinto
 de EDUmind MiClase, donde lo que sube al servidor son sobres cifrados que el
 servidor no puede abrir. Aquí no: si tienes acceso a la base de datos, ves el
 contenido.
+
+## Lo que sale del navegador hacia ARASAAC
+
+Los pictogramas no están dentro de Pasos: se buscan y se cargan de
+[ARASAAC](https://arasaac.org), un servicio del Gobierno de Aragón ajeno a
+EDUmind. Esto ocurre **en los dos modos, también sin cuenta**, y va **directo
+del navegador a ARASAAC**, sin pasar por el servidor de EDUmind:
+
+- **Pictogramas automáticos** («Crear desde Markdown», activados por defecto):
+  al pulsar «Generar tablero» o «Crear sesión», por cada paso sin pictograma
+  se envía a `api.arasaac.org` **el título del paso**, en hasta cuatro
+  consultas: el título en minúsculas, el título sin el «-se» de los verbos
+  («lavarse» → «lavar»), el título tal como está escrito y, si nada coincide,
+  su palabra principal. Si el título encadena acciones («sentarse y abrir el
+  libro»), cada parte se busca por separado. En las sesiones en `.md` se envía
+  el término de `{picto: …}` o, si no lo hay, las primeras palabras con
+  significado de la etiqueta del paso (o de su texto, si no tiene etiqueta);
+  con un número de pictograma en `{picto: …}` no se busca nada. Las búsquedas van en castellano (`/es/`).
+  Mientras se escribe o se pega el texto no se envía nada, y **con el
+  interruptor «Pictogramas automáticos» desactivado no se envía nada**.
+- **Buscador de pictogramas** de la ficha de una tarea: se envía lo que se
+  escribe en el buscador al pulsar «Buscar».
+- **Imágenes**: cada pictograma que se muestra se descarga de
+  `static.arasaac.org` por su número.
+
+Como en cualquier petición web, ARASAAC recibe además la dirección IP del
+dispositivo y los datos habituales del navegador. Pasos no añade a esas
+peticiones nada más que el texto buscado.
+
+Por eso: **no escribas nombres de alumnos en los títulos de los pasos** o, si
+los necesitas, desactiva los pictogramas automáticos al crear el tablero y
+elige los pictogramas a mano.
 
 ## Qué se guarda del profesorado
 
@@ -109,7 +141,9 @@ Se dice aquí porque callarlo sería peor:
 
 ## Si eres un centro y te lo estás planteando
 
-El modo **local** no envía nada a ningún servidor: es el más conservador y
-para muchos usos basta. El modo **Pro** tiene sentido cuando hace falta que
+El modo **local** no envía tus tableros a ningún servidor de EDUmind: es el
+más conservador y para muchos usos basta. Lo único que sale del navegador son
+las búsquedas de pictogramas hacia ARASAAC, descritas arriba, y se pueden
+evitar. El modo **Pro** tiene sentido cuando hace falta que
 varios docentes compartan tableros, y entonces conviene tener resuelto el
 punto 3 de la lista anterior.

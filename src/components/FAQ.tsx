@@ -45,7 +45,7 @@ const FAQS_GENERAL: FAQItem[] = [
     },
     {
         question: "¿Mis datos están seguros?",
-        answer: "En modo local, tus datos permanecen en este navegador y no se envían a servicios de analítica. En modo Pro, la autenticación ya pasa por backend con cookies seguras y token de acceso, pero la sincronización completa del trabajo diario todavía se está desplegando fase a fase."
+        answer: "En modo local, tus datos permanecen en este navegador y no se envían a servicios de analítica. Lo único que sale son las búsquedas de pictogramas, que van de tu navegador a ARASAAC: el título de cada paso (entero o por partes) si creas el tablero desde Markdown con los pictogramas automáticos activados, y lo que escribas en el buscador de pictogramas de una tarea. Por eso conviene no poner nombres de alumnos en los títulos, o desactivar los pictogramas automáticos. En modo Pro, la autenticación ya pasa por backend con cookies seguras y token de acceso, pero la sincronización completa del trabajo diario todavía se está desplegando fase a fase."
     },
     {
         question: "¿Qué es el modo Express?",

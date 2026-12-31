@@ -229,7 +229,10 @@ export default function AIWizardModal({ onClose, initialInput, initialFileName, 
                                     <p className="text-sm text-ink font-medium truncate">
                                         {fileName ? `Archivo cargado: ${fileName}` : 'Suelta aquí tu archivo de sesión (.md)'}
                                     </p>
-                                    <p className="text-xs text-sub">Se lee en tu dispositivo; no se envía a ningún servidor</p>
+                                    <p className="text-xs text-sub">
+                                        El archivo se lee en tu dispositivo y no se sube a ningún servidor. Los títulos de los
+                                        pasos sí se envían a ARASAAC si dejas activados los pictogramas automáticos.
+                                    </p>
                                 </div>
                             </div>
                             <button
@@ -318,20 +321,35 @@ export default function AIWizardModal({ onClose, initialInput, initialFileName, 
                         </div>
                     )}
 
-                    <div className="bg-black/20 p-4 rounded-xl flex items-center justify-between border border-line/50">
-                        <div className="flex items-center gap-3">
-                            <div className={`w-10 h-10 rounded-lg flex items-center justify-center transition-colors ${usePictograms ? 'bg-mint/20 text-mint' : 'bg-lme-surface text-sub'}`}>
-                                <ImageIcon className="w-5 h-5" />
+                    <div className="bg-black/20 p-4 rounded-xl border border-line/50 space-y-3">
+                        <div className="flex items-center justify-between gap-3">
+                            <div className="flex items-center gap-3">
+                                <div className={`w-10 h-10 rounded-lg flex items-center justify-center transition-colors ${usePictograms ? 'bg-mint/20 text-mint' : 'bg-lme-surface text-sub'}`}>
+                                    <ImageIcon className="w-5 h-5" />
+                                </div>
+                                <div>
+                                    <h3 className="text-sm font-bold text-ink">Pictogramas Automáticos</h3>
+                                    <p className="text-xs text-sub">Busca en ARASAAC la imagen de cada paso</p>
+                                </div>
                             </div>
-                            <div>
-                                <h3 className="text-sm font-bold text-ink">Pictogramas Automáticos</h3>
-                                <p className="text-xs text-sub">Busca en ARASAAC la imagen de cada paso</p>
-                            </div>
+                            <label className="relative inline-flex items-center cursor-pointer">
+                                <input
+                                    type="checkbox"
+                                    checked={usePictograms}
+                                    onChange={e => setUsePictograms(e.target.checked)}
+                                    className="sr-only peer"
+                                    aria-label="Pictogramas automáticos"
+                                    aria-describedby="aviso-pictogramas-automaticos"
+                                />
+                                <div className="w-11 h-6 bg-lme-surface peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-mint"></div>
+                            </label>
                         </div>
-                        <label className="relative inline-flex items-center cursor-pointer">
-                            <input type="checkbox" checked={usePictograms} onChange={e => setUsePictograms(e.target.checked)} className="sr-only peer" aria-label="Pictogramas automáticos" />
-                            <div className="w-11 h-6 bg-lme-surface peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-mint"></div>
-                        </label>
+                        {/* Lo que sale del navegador, dicho junto al interruptor que lo decide. */}
+                        <p id="aviso-pictogramas-automaticos" className="text-sm text-ink">
+                            {usePictograms
+                                ? 'Mientras esté activado, al crear el tablero el título de cada paso (entero o por partes) se envía a ARASAAC para buscar su pictograma. No pongas nombres de alumnos en los títulos, o desactívalo.'
+                                : 'Desactivado: al crear el tablero no se envía nada a ARASAAC. Podrás elegir los pictogramas a mano en cada paso.'}
+                        </p>
                     </div>
 
                     {error && (
