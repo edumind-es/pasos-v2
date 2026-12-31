@@ -196,6 +196,13 @@ body[data-edumind-embed="true"] #root {
   min-height: 100dvh;
 }
 
+/* Botón flotante de ayuda: en «Presentar en secuencia» sube por encima de la
+   barra inferior (Anterior · Mover · Siguiente), que ocupa todo el ancho.
+   Sigue en el orden de tabulación; solo cambia de sitio. */
+.pasos-foco-activo .pasos-ayuda-flotante {
+  bottom: 7rem;
+}
+
 body[data-edumind-embed="true"] .plate-top,
 body[data-edumind-embed="true"] header.sticky,
 body[data-edumind-embed="true"] .edumind-footer,

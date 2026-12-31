@@ -138,10 +138,12 @@ export function FAQ() {
         return (
             <button
                 onClick={() => setIsOpen(true)}
-                className="fixed bottom-6 left-6 z-dropdown-backdrop w-14 h-14 rounded-full bg-lme-primary hover:bg-lme-primary-dark text-white shadow-2xl flex items-center justify-center transition-all hover:scale-110 group"
+                className="pasos-ayuda-flotante fixed bottom-4 left-2 xl:bottom-6 xl:left-3 z-dropdown-backdrop w-11 h-11 xl:w-14 xl:h-14 rounded-full bg-lme-primary hover:bg-lme-primary-dark text-white shadow-2xl flex items-center justify-center transition-all hover:scale-110 group"
                 aria-label="Abrir Ayuda"
             >
-                <HelpCircle className="w-8 h-8" />
+                {/* En el margen lateral de la página y más pequeño en pantallas estrechas:
+                    así no pisa las tarjetas ni «Añadir tarea» de la primera columna. */}
+                <HelpCircle className="w-6 h-6 xl:w-8 xl:h-8" />
                 <span className="absolute -top-1 -right-1 w-4 h-4 bg-lme-secondary rounded-full flex items-center justify-center text-[10px] font-bold animate-pulse">
                     i
                 </span>
