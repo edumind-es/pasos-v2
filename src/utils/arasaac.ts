@@ -47,37 +47,46 @@ export function pictogramFromId(id: number, title = ''): Pictogram {
  * términos («recoger», «sentarse»…): así cada consulta sale una sola vez.
  * Los fallos de red no se guardan, para poder reintentar.
  */
-const peticionesHechas = new Map<string, Promise<ArasaacSearchResult[]>>();
+const peticionesHechas = new Map<string, Promise<ArasaacSearchResult[] | null>>();
 
 /** Solo para pruebas: vacía la memoria de consultas. */
 export function vaciarMemoriaDeBusquedas(): void {
     peticionesHechas.clear();
 }
 
+/** Tiempo máximo de espera por consulta: sin red, crear el tablero no puede quedarse colgado. */
+const ESPERA_MAXIMA_MS = 8000;
+
 /**
  * Consulta a la API de ARASAAC. `bestsearch` solo devuelve pictogramas cuya
  * palabra clave coincide exactamente con el texto (y responde 404 si no hay);
  * `search` es una búsqueda amplia por palabras, con mucho ruido.
+ *
+ * Devuelve `null` si ARASAAC no ha contestado como debe (sin red, tiempo
+ * agotado, error del servidor o respuesta que no es una lista): quien llama
+ * debe dejar de preguntar, porque las consultas siguientes fallarían igual.
+ * Un 404 no es un fallo: significa «no hay pictograma para ese texto».
  */
-function pedirPictogramas(tipo: TipoBusqueda, texto: string): Promise<ArasaacSearchResult[]> {
+function pedirPictogramas(tipo: TipoBusqueda, texto: string): Promise<ArasaacSearchResult[] | null> {
     const url = `${ARASAAC_API_BASE}/es/${tipo}/${encodeURIComponent(texto)}`;
     const previa = peticionesHechas.get(url);
     if (previa) return previa;
 
     const peticion = (async () => {
         try {
-            const res = await fetch(url);
-            if (!res.ok) {
-                // 404 = «no hay pictograma para ese texto»: es una respuesta válida.
-                if (res.status !== 404) peticionesHechas.delete(url);
-                return [];
-            }
-            const data = await res.json() as ArasaacSearchResult[];
-            return Array.isArray(data) ? data : [];
+            const limite = typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function'
+                ? { signal: AbortSignal.timeout(ESPERA_MAXIMA_MS) }
+                : undefined;
+            const res = await fetch(url, limite);
+            if (res.status === 404) return [];
+            if (!res.ok) throw new Error(`ARASAAC respondió ${res.status}`);
+            const data: unknown = await res.json();
+            if (!Array.isArray(data)) throw new Error('ARASAAC devolvió algo que no es una lista');
+            return data as ArasaacSearchResult[];
         } catch (e) {
             console.error('ARASAAC Search Error:', e);
             peticionesHechas.delete(url);
-            return [];
+            return null;
         }
     })();
     peticionesHechas.set(url, peticion);
@@ -87,7 +96,7 @@ function pedirPictogramas(tipo: TipoBusqueda, texto: string): Promise<ArasaacSea
 export async function searchPictograms(query: string): Promise<Pictogram[]> {
     if (!query || query.length < 2) return [];
     const data = await pedirPictogramas('search', query);
-    return data.map(p => pictogramFromId(p._id, query));
+    return (data ?? []).map(p => pictogramFromId(p._id, query));
 }
 
 // Palabras que no ayudan a decidir qué pictograma representa una frase.
@@ -107,9 +116,10 @@ function sinTildes(texto: string): string {
         .join('ñ');
 }
 
-/** Quita signos de puntuación y espacios sobrantes; respeta las palabras. */
+/** Quita la numeración de lista («1. Leer»), los signos de puntuación y los espacios sobrantes. */
 function limpiarFrase(texto: string): string {
     return texto
+        .replace(/^\s*\d+[.)]\s+/, '')
         .replace(/[.,;:¡!¿?()[\]{}«»"“”'*_#]/g, ' ')
         .replace(/\s+/g, ' ')
         .trim();
@@ -200,25 +210,49 @@ export function elegirPorPalabrasClave(resultados: ArasaacSearchResult[], frase:
  * (el docente puede elegirlo a mano en la ficha) que uno absurdo.
  */
 export async function getBestPictogramMatch(term: string): Promise<Pictogram | null> {
+    return (await buscarEnCascada(term)).pictograma;
+}
+
+interface ResultadoDeBusqueda {
+    pictograma: Pictogram | null;
+    /** ARASAAC no ha contestado (sin red, error): no merece la pena seguir preguntando. */
+    sinServicio: boolean;
+}
+
+/**
+ * La cascada de `getBestPictogramMatch`. Si una consulta falla por la red o
+ * por el servidor, se corta ahí: no se lanzan las demás consultas del término
+ * y se avisa con `sinServicio` para que tampoco se busquen los términos
+ * siguientes del tablero.
+ */
+async function buscarEnCascada(term: string): Promise<ResultadoDeBusqueda> {
+    const sinPictograma: ResultadoDeBusqueda = { pictograma: null, sinServicio: false };
+    const sinServicio: ResultadoDeBusqueda = { pictograma: null, sinServicio: true };
+    const encontrado = (id: number): ResultadoDeBusqueda => ({ pictograma: pictogramFromId(id, term), sinServicio: false });
+
     const frase = limpiarFrase(term);
     const palabras = palabrasConContenido(frase);
-    if (frase.length < 2 || palabras.length === 0) return null;
+    if (frase.length < 2 || palabras.length === 0) return sinPictograma;
 
     // 1. La frase tal cual.
     const enMinusculas = frase.toLowerCase();
     let exactos = await pedirPictogramas('bestsearch', enMinusculas);
-    if (exactos.length > 0) return pictogramFromId(exactos[0]._id, term);
+    if (exactos === null) return sinServicio;
+    if (exactos.length > 0) return encontrado(exactos[0]._id);
 
     // 2. Sin el «-se» reflexivo.
     const sinSe = enMinusculas.split(' ').map(sinReflexivo).join(' ');
     if (sinSe !== enMinusculas) {
         exactos = await pedirPictogramas('bestsearch', sinSe);
-        if (exactos.length > 0) return pictogramFromId(exactos[0]._id, term);
+        if (exactos === null) return sinServicio;
+        if (exactos.length > 0) return encontrado(exactos[0]._id);
     }
 
     // 3. Búsqueda amplia, puntuada.
-    const elegido = elegirPorPalabrasClave(await pedirPictogramas('search', frase), frase);
-    if (elegido) return pictogramFromId(elegido._id, term);
+    const amplios = await pedirPictogramas('search', frase);
+    if (amplios === null) return sinServicio;
+    const elegido = elegirPorPalabrasClave(amplios, frase);
+    if (elegido) return encontrado(elegido._id);
 
     // 4. La palabra principal sola (si no es lo que ya se ha preguntado).
     const principal = sinReflexivo(palabras[palabras.length - 1]);
@@ -227,10 +261,11 @@ export async function getBestPictogramMatch(term: string): Promise<Pictogram | n
         // Con sus tildes: se recupera la palabra original de la frase.
         const original = enMinusculas.split(' ').map(sinReflexivo).find(p => sinTildes(p) === principal) ?? principal;
         exactos = await pedirPictogramas('bestsearch', original);
-        if (exactos.length > 0) return pictogramFromId(exactos[0]._id, term);
+        if (exactos === null) return sinServicio;
+        if (exactos.length > 0) return encontrado(exactos[0]._id);
     }
 
-    return null;
+    return sinPictograma;
 }
 
 function extractSequenceTerms(title: string): string[] {
@@ -276,6 +311,11 @@ export async function autoAssignPictogramsToTasks(tasks: PictogramTarget[], opti
     // Limit concurrency to avoid spamming API too hard if many tasks
     // For MVP, sequential or small batch is fine.
 
+    // Si ARASAAC deja de contestar (sin red, error del servidor), no se sigue
+    // preguntando por los pasos que quedan: fallarían igual y solo retrasarían
+    // la creación del tablero. Esos pasos quedan sin pictograma.
+    let sinServicio = false;
+
     for (const task of tasks) {
         if ((task.pictograms?.length ?? 0) > 0) {
             if (!task.icon) {
@@ -291,6 +331,8 @@ export async function autoAssignPictogramsToTasks(tasks: PictogramTarget[], opti
             continue;
         }
 
+        if (sinServicio) continue;
+
         const baseTerm = options?.termFor?.(task)?.trim() || task.title;
         const sequenceTerms = extractSequenceTerms(baseTerm);
         const searchTerms = sequenceTerms.length > 1 ? sequenceTerms : [baseTerm];
@@ -298,7 +340,11 @@ export async function autoAssignPictogramsToTasks(tasks: PictogramTarget[], opti
         const seen = new Set<number>();
 
         for (const term of searchTerms.slice(0, 4)) {
-            const match = await getBestPictogramMatch(term);
+            const { pictograma: match, sinServicio: fallo } = await buscarEnCascada(term);
+            if (fallo) {
+                sinServicio = true;
+                break;
+            }
             if (match && !seen.has(match.id)) {
                 seen.add(match.id);
                 matches.push(match);

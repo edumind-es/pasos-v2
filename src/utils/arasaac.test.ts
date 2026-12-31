@@ -181,3 +181,97 @@ describe('elegirPorPalabrasClave', () => {
         expect(elegirPorPalabrasClave(resultados, 'Cumplir un año')).toBeNull();
     });
 });
+
+describe('sin red o con ARASAAC caído', () => {
+    const PASOS = ['Colgar la mochila', 'Lavarse las manos', 'Beber agua', 'Ir al baño', 'Abrir el libro', 'Recoger los juguetes'];
+    const tablero = (): Objetivo[] => PASOS.map((title, i) => ({ id: `t${i}`, title }));
+
+    beforeEach(() => {
+        vaciarMemoriaDeBusquedas();
+        vi.spyOn(console, 'error').mockImplementation(() => {});
+    });
+    afterEach(() => {
+        vi.unstubAllGlobals();
+        vi.restoreAllMocks();
+    });
+
+    it('un fallo de red corta la cascada y los pasos siguientes: una sola consulta para todo el tablero', async () => {
+        const sinRed = vi.fn(async () => { throw new TypeError('Failed to fetch'); });
+        vi.stubGlobal('fetch', sinRed);
+        const tasks = tablero();
+
+        await autoAssignPictogramsToTasks(tasks);
+
+        expect(sinRed).toHaveBeenCalledTimes(1);
+        expect(tasks.every(t => t.pictograms === undefined)).toBe(true);
+    });
+
+    it('un error del servidor (503) o una respuesta que no es una lista cortan igual', async () => {
+        const caido = vi.fn(async () => ({ ok: false, status: 503, json: async () => ({}) }));
+        vi.stubGlobal('fetch', caido);
+        await autoAssignPictogramsToTasks(tablero());
+        expect(caido).toHaveBeenCalledTimes(1);
+
+        vaciarMemoriaDeBusquedas();
+        const raro = vi.fn(async () => ({ ok: true, status: 200, json: async () => ({ error: 'x' }) }));
+        vi.stubGlobal('fetch', raro);
+        await autoAssignPictogramsToTasks(tablero());
+        expect(raro).toHaveBeenCalledTimes(1);
+
+        vaciarMemoriaDeBusquedas();
+        const indefinido = vi.fn(); // fetch simulado a medias: devuelve undefined
+        vi.stubGlobal('fetch', indefinido);
+        await autoAssignPictogramsToTasks(tablero());
+        expect(indefinido).toHaveBeenCalledTimes(1);
+    });
+
+    it('un 404 no es un fallo: la cascada sigue y los demás pasos se buscan', async () => {
+        const pedidas = fetchGrabado();
+        const tasks: Objetivo[] = [{ id: 'a', title: 'Repasar el vocabulario' }, { id: 'b', title: 'Colgar la mochila' }];
+        await autoAssignPictogramsToTasks(tasks);
+        expect(tasks[0].pictograms).toBeUndefined();
+        expect(tasks[1].pictograms?.[0].id).toBe(37896);
+        expect(pedidas).toContain('bestsearch/colgar la mochila');
+    });
+
+    it('con la red caída se siguen poniendo los pictogramas fijados por ID y el icono de los que ya había', async () => {
+        vi.stubGlobal('fetch', vi.fn(async () => { throw new TypeError('Failed to fetch'); }));
+        const tasks: Objetivo[] = [
+            { id: 'a', title: 'Beber agua' },
+            { id: 'b', title: 'Anticipación' },
+            { id: 'c', title: 'Recoger', pictograms: [pictogramFromId(5514)] },
+        ];
+        await autoAssignPictogramsToTasks(tasks, { idsFor: t => (t.id === 'b' ? [6456] : undefined) });
+        expect(tasks[0].pictograms).toBeUndefined();
+        expect(tasks[1].pictograms?.[0].id).toBe(6456);
+        expect(tasks[2].icon).toContain('/5514/');
+    });
+
+    it('si la red falla a mitad, lo ya encontrado se conserva', async () => {
+        let n = 0;
+        vi.stubGlobal('fetch', vi.fn(async (url: string) => {
+            n += 1;
+            if (n > 1) throw new TypeError('Failed to fetch');
+            const clave = `bestsearch/${decodeURIComponent(url.split('/bestsearch/')[1] ?? '')}`;
+            const datos = RESPUESTAS_ARASAAC[clave] ?? [];
+            return { ok: datos.length > 0, status: datos.length > 0 ? 200 : 404, json: async () => datos };
+        }));
+        const tasks: Objetivo[] = [{ id: 'a', title: 'Colgar la mochila' }, { id: 'b', title: 'Beber agua' }, { id: 'c', title: 'Ir al baño' }];
+        await autoAssignPictogramsToTasks(tasks);
+        expect(tasks[0].pictograms?.[0].id).toBe(37896);
+        expect(tasks[1].pictograms).toBeUndefined();
+        expect(tasks[2].pictograms).toBeUndefined();
+        expect(n).toBe(2);
+    });
+});
+
+describe('numeración de lista', () => {
+    beforeEach(() => vaciarMemoriaDeBusquedas());
+    afterEach(() => vi.unstubAllGlobals());
+
+    it('«1. Colgar la mochila» se busca sin el número', async () => {
+        const pedidas = fetchGrabado();
+        expect((await getBestPictogramMatch('1. Colgar la mochila'))?.id).toBe(37896);
+        expect(pedidas).toEqual(['bestsearch/colgar la mochila']);
+    });
+});

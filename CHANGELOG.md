@@ -13,6 +13,9 @@ Arreglos tras la revisión de la app para su escaparate en GitHub.
   cuatro consultas como máximo por término. Si nada coincide de verdad, el paso queda
   sin pictograma y se elige a mano. Medido con 46 frases de rutinas: de 14 a 46
   razonables.
+  Si ARASAAC no contesta (sin red, error del servidor, más de 8 s), se deja de
+  preguntar por ese paso y por los siguientes: el tablero se crea enseguida y esos pasos
+  quedan sin pictograma. La numeración de lista («1. Leer») ya no entra en la búsqueda.
 - **Privacidad dicha con claridad**: junto al interruptor «Pictogramas automáticos» se
   avisa de que, mientras esté activado, el título de cada paso se envía a ARASAAC.
   `PRIVACIDAD.md`, la guía y la ayuda dejan de decir que no se envía nada.
