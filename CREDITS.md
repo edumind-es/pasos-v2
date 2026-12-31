@@ -35,7 +35,7 @@ completos están en ese fichero.
 - Iconos de interfaz: [lucide-react](https://lucide.dev) (licencia ISC), por npm.
 - Ilustración de Pasos (`public/icons/pasos_logo.png`, iconos de la PWA) y logotipo de
   EDUmind (`public/icons/edumind_logo.png`): obra propia del autor. La marca EDUmind® y sus
-  logotipos no se ceden con el código (ver [TRADEMARKS.md](TRADEMARKS.md)).
+  logotipos se pueden compartir gratis con la app sin modificar (ver [TRADEMARKS.md](TRADEMARKS.md)).
 
 ## Sonidos y música
 
