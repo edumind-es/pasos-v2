@@ -1,10 +1,86 @@
 # Pasos
 
-Planificación educativa en tableros de proyecto multimodales: secuencias didácticas, flujos de aula y organización visual accesible. Backend en FastAPI, frontend en React.
+[![Pasos. ¿Y ahora qué toca? Está en la pizarra.](docs/capturas/portada.jpg)](https://pasos.edumind.es)
 
-> Pensado para preparar una unidad didáctica de un vistazo y poder proyectarla tal cual delante del grupo.
+Convierte una lista de tareas en una rutina con dibujos que tu clase puede seguir paso a paso.
+Es gratis, se abre en el navegador y no hace falta cuenta.
 
-## Arrancar en local
+**[Abrir Pasos](https://pasos.edumind.es)** · [Tus datos](#dónde-están-los-datos) · [Escribir a Luis](mailto:contacto@edumind.es)
+
+## De la lista a la pizarra
+
+![Se escribe una lista de seis pasos, la app la convierte en un tablero con dibujos y se proyecta un paso cada vez](docs/capturas/lista-tablero-pizarra.gif)
+
+Escribe un paso en cada línea. Pasos busca un dibujo para cada uno y tú los proyectas de uno en uno.
+En la imagen va acelerado.
+
+## Así es por dentro
+
+| | |
+|---|---|
+| [![Tablero con los pasos por hacer, en proceso y terminados](docs/capturas/tablero.png)](docs/capturas/tablero.png)<br>**El tablero**<br>Qué falta, qué está en marcha y qué está hecho. | [![Paso «Lavar las manos» en grande, con un temporizador de tres minutos](docs/capturas/pizarra.png)](docs/capturas/pizarra.png)<br>**En la pizarra**<br>Un paso en grande, con su tiempo. |
+| [![Ventana donde se pega la lista de pasos](docs/capturas/lista.png)](docs/capturas/lista.png)<br>**Crear desde una lista**<br>Escríbela, pégala o arrastra un archivo. | [![Búsqueda de pictogramas para la tarea «Leer»](docs/capturas/pictogramas.png)](docs/capturas/pictogramas.png)<br>**Elegir el dibujo**<br>Busca otro si el primero no te convence. |
+| [![Horario semanal con cuatro clases y su tablero](docs/capturas/horario.png)](docs/capturas/horario.png)<br>**Tu semana**<br>Cada clase abre su tablero. | [![Tablero en grises con letra OpenDyslexic y el panel de lectura abierto](docs/capturas/lectura.png)](docs/capturas/lectura.png)<br>**Cómo se lee**<br>Letra, tamaño, contraste y modo sin color. |
+
+Los nombres y los datos de las capturas son inventados.
+
+## Qué más hace
+
+- **Trae plantillas:** rutina de mañana, aula estructurada y sesión de lenguaje.
+- **Entiende una sesión completa** con apertura, núcleo y cierre, si sigues [su plantilla](docs/PLANTILLA_SESION.md).
+- **Se maneja con el teclado**, también para mover tarjetas.
+- **Se abre sin conexión** si ya la habías usado en ese equipo. Para buscar dibujos nuevos hace falta internet.
+- **Se comparte con un código** para que cada alumno marque sus pasos. Eso sí necesita una cuenta de docente, gratuita.
+
+## Antes de usarlo en clase
+
+**Mira todos los dibujos antes de proyectar.** El automático se equivoca a menudo cuando el paso tiene varias palabras: «Lavar las manos» sale bien, pero «Lavarse las manos» trae una persona haciendo gimnasia. Con palabras sueltas («Leer», «Dibujar») acierta más. Para cambiar uno, abre la tarea y entra en «Pictogramas».
+
+Pon el tiempo en cada tarea si quieres que salga ya preparado en la pizarra.
+
+Al entrar, la app se ve en grises. El color se activa en el menú de tu usuario.
+
+## Dónde están los datos
+
+- **Sin cuenta**, los tableros se quedan en tu navegador. Si borras sus datos, los pierdes. Guarda una copia en el menú de los tres puntos, tablero a tablero. Para recuperarla, abre el archivo, copia su contenido y pégalo en «Crear desde Markdown».
+- **Con cuenta de docente**, se guardan en el servidor de Pasos, y quien lo administra puede leerlos. También guarda tu correo y tu nombre.
+
+El riesgo está en lo que escribes: **los títulos de los pasos se envían a ARASAAC**, la web de los pictogramas, para buscar el dibujo. También cuando no tienes cuenta. No pongas nombres de alumnado en ellos. Si no quieres enviar nada, desactiva «Pictogramas automáticos» al crear el tablero.
+
+Al alumnado que entra con un código no se le pide el nombre: la app le pone un apodo. El servidor guarda qué pasos completa, si pide ayuda y lo que entregue, y lo borra 30 días después de que caduque el código.
+
+No hay estadísticas de uso ni anuncios. El detalle, con lo que falta por resolver, está en [Privacidad](PRIVACIDAD.md).
+
+## ¿Qué necesitas?
+
+| Tu caso | Ve aquí |
+|---|---|
+| Quiero probarlo ahora | [Abre Pasos](https://pasos.edumind.es) y elige «Entrar sin registro» |
+| Tengo un código de clase | [Entra con tu código](https://pasos.edumind.es/codigo) |
+| Quiero ver todo lo que hace | [Guía de uso](GUIA_USUARIO.md) |
+| Tengo que explicarlo en el centro | [Privacidad](PRIVACIDAD.md) |
+| Algo falla o no se entiende | [Cuéntalo aquí](https://github.com/edumind-es/pasos-v2/issues), sin datos de alumnado |
+
+## ¿Puedo usarlo y cambiarlo?
+
+Sí. Puedes usarlo, copiarlo, cambiarlo y compartirlo. Si publicas una versión tuya, comparte también su código con la misma libertad. La licencia es doble, AGPL-3.0 o posterior o EUPL-1.2, [a tu elección](LICENSE).
+
+Los pictogramas son de Sergio Palao para ARASAAC, propiedad del Gobierno de Aragón, y no permiten uso comercial (CC BY-NC-SA). El resto del material ajeno está en [Créditos](CREDITS.md).
+
+EDUmind® es marca registrada. Puedes usar la app y compartirla gratis con su nombre y su logo, sin pedir permiso. Si publicas una versión modificada, ponle otro nombre y otro logo. Para usar la marca con fines comerciales, [pide permiso](TRADEMARKS.md).
+
+Pasos es un proyecto personal, no un producto oficial de ninguna administración.
+
+**EDUmind® · Luis Vilela Acuña**
+
+<details>
+<summary><b>Para quien programa</b></summary>
+
+Versión del código: 2.4.3 · [Cambios](CHANGELOG.md) · [Decisiones](DECISIONES.md) · [Privacidad](PRIVACIDAD.md) · [Créditos](CREDITS.md) · [Colaborar](CONTRIBUTING.md)
+
+Frontend React (Vite) y backend FastAPI. Sin cuenta, la app funciona entera sin backend.
+
+### Arrancar en local
 
 Frontend:
 
@@ -25,7 +101,7 @@ pip install -r requirements.txt
 
 Usa solo configuración de ejemplo. Genera secretos nuevos para cualquier despliegue real.
 
-## Pruebas
+### Pruebas
 
 ```bash
 npm run test:run     # frontend (vitest)
@@ -34,7 +110,7 @@ cd backend && pytest # backend
 npx playwright test  # e2e (arranca el servidor de desarrollo y el build)
 ```
 
-## Cómo modificarlo
+### Cómo modificarlo
 
 - **Plantillas de tablero**: `src/utils/boardTemplates.ts` (`BUILT_IN_BOARD_TEMPLATES`).
   Columnas por defecto de cada tipo de tablero: `src/utils/boardPresets.ts`.
@@ -57,14 +133,14 @@ npx playwright test  # e2e (arranca el servidor de desarrollo y el build)
 - **Compilar**: `npm run build` deja la PWA en `dist/` (service worker incluido). Sírvela
   como estático; el backend es opcional.
 
-## Hecho con IA
+### Hecho con IA
 
 Este recurso se ha desarrollado con *vibe coding* con asistencia de IA (Claude Code y
 ChatGPT), siguiendo la [política de IA de EDUmind](https://edumind.es/es/legal/ia). Lo que
 ha comprobado el autor:
 
-- Pruebas automáticas: 86 unitarias de frontend (vitest, 17 ficheros), 63 de backend
-  (pytest) y 10 e2e con Playwright (acceso, tablero, PWA, arrastrar sesión), en verde.
+- Pruebas automáticas: 159 unitarias de frontend (vitest), 80 de backend
+  (pytest) y 11 e2e con Playwright (acceso, tablero, PWA, arrastrar sesión), en verde.
 - CI en GitHub Actions en cada push y PR: lint, tipos, pruebas, build y auditoría de
   dependencias que llegan al navegador (`.github/workflows/ci.yml`).
 - Revisión de licencias y créditos del material ajeno (ARASAAC, tipografías, librerías).
@@ -74,7 +150,7 @@ ha comprobado el autor:
 - Pasos no usa ningún modelo de IA en tiempo de ejecución: el «Asistente IA» es un analizador
   de texto local.
 
-## Colaborar
+### Colaborar
 
 Se puede colaborar **sin programar**: contar cómo te ha ido en clase, reportar un fallo, revisar los textos o traducir. Todo el proyecto está en español. Empieza por [CONTRIBUTING.md](CONTRIBUTING.md) y el [código de conducta](CODE_OF_CONDUCT.md).
 
@@ -82,14 +158,4 @@ Se puede colaborar **sin programar**: contar cómo te ha ido en clase, reportar 
 
 Este repositorio es una *release saneada* para revisión y auditoría: no incluye secretos, configuración de despliegue ni datos de aula. Ver [OPEN_SOURCE_RELEASE.md](OPEN_SOURCE_RELEASE.md).
 
-## Licencia
-
-Licencia doble **AGPL-3.0-or-later** *o* **EUPL-1.2**, a elección de quien la reutilice. Ver [LICENSE](LICENSE) y [NOTICE](NOTICE).
-
-Material de terceros (pictogramas de ARASAAC, tipografías OFL, librerías): [CREDITS.md](CREDITS.md).
-Por qué funciona así: [DECISIONES.md](DECISIONES.md). Cambios por versión: [CHANGELOG.md](CHANGELOG.md).
-Guía de uso: [GUIA_USUARIO.md](GUIA_USUARIO.md). Datos: [PRIVACIDAD.md](PRIVACIDAD.md).
-
-EDUmind® es marca registrada en España (OEPM). Puedes usar la app y compartirla gratis con su nombre y su logo, sin pedir permiso. Si publicas una versión modificada, ponle otro nombre y otro logo. Para usar la marca con fines comerciales, pide permiso: ver [TRADEMARKS.md](TRADEMARKS.md).
-
-Por **Luis Vilela Acuña** — maestro de Educación Física.
+</details>
