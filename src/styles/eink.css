@@ -1136,6 +1136,20 @@ html.eink-dark textarea::placeholder {
     border-color: var(--eink-gray-mid) !important;
 }
 
+/* Opción elegida en las rejillas de opciones («Modo visual», «Contraste»):
+   tinta sobre papel invertidos, como el resto de botones primarios. Sin esto
+   la regla de arriba le ponía fondo de papel al texto de color papel. */
+.eink [class*="fixed"] [class*="grid"][class*="gap-2"] button[aria-pressed="true"][class*="bg-mint"],
+.eink [class*="fixed"] [class*="grid"][class*="gap-2"] button[aria-pressed="true"][class*="bg-mint"]:hover {
+    background-color: var(--eink-ink) !important;
+    border-color: var(--eink-ink) !important;
+    color: var(--eink-paper) !important;
+}
+
+.eink [class*="fixed"] [class*="grid"][class*="gap-2"] button[aria-pressed="true"][class*="bg-mint"] span {
+    color: var(--eink-paper) !important;
+}
+
 /* Picker de colores - Mantener pero con borde */
 .eink [class*="fixed"] button[class*="rounded-full"][style*="background-color"] {
     border: 2px solid var(--eink-gray-light) !important;

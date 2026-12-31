@@ -139,6 +139,9 @@ function parseMarkdown(md: string, title: string): ParseResult {
     // State to track if we found custom columns
     let hasCustomColumns = false;
 
+    // Título del tablero: la primera línea «# Título», si la hay.
+    let tituloDelTexto: string | null = null;
+
     // Parser for:
     // 1. Explicit Headers: # Title, ## Column
     // 2. Implicit Headers: Text followed by bullet points
@@ -149,7 +152,10 @@ function parseMarkdown(md: string, title: string): ParseResult {
         if (!trimmed) continue;
 
         if (trimmed.startsWith('# ')) {
-            // Main title, ignore
+            // Título principal: no es un paso ni una columna. El primero da
+            // nombre al tablero, igual que en la plantilla de sesión.
+            const texto = trimmed.slice(2).trim();
+            if (!tituloDelTexto && texto) tituloDelTexto = texto;
             continue;
         }
 
@@ -235,7 +241,7 @@ function parseMarkdown(md: string, title: string): ParseResult {
     return {
         board: {
             id: boardId,
-            title,
+            title: tituloDelTexto ?? title,
             columns,
             tasks,
             createdAt: Date.now()
