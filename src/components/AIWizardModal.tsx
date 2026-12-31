@@ -84,6 +84,14 @@ export default function AIWizardModal({ onClose, initialInput, initialFileName, 
             .filter(group => group.count > 0);
     }, [session]);
 
+    // Pasos que saldrán del texto pegado (cuando no es una plantilla de sesión).
+    // Se cuentan con el mismo lector que crea el tablero: los títulos («# …»),
+    // las columnas («## …») y las líneas en blanco no son pasos.
+    const pasosDetectados = useMemo(() => {
+        if (session || !input.trim()) return 0;
+        return parseInputToBoard(input).board.tasks?.length ?? 0;
+    }, [input, session]);
+
     const loadFile = async (file: File | null) => {
         if (!file) return;
         setError(null);
@@ -253,11 +261,11 @@ export default function AIWizardModal({ onClose, initialInput, initialFileName, 
                         />
                         <div className="flex justify-between items-center text-xs text-sub">
                             <span>Admite plantilla de sesión, Markdown, texto plano y JSON</span>
-                            {input.length > 0 && (
+                            {(session || pasosDetectados > 0) && (
                                 <span className="text-vio">
                                     {session
                                         ? `${session.steps.length} pasos de sesión detectados`
-                                        : `${input.split('\n').filter(l => l.trim()).length} pasos detectados`}
+                                        : pasosDetectados === 1 ? '1 paso detectado' : `${pasosDetectados} pasos detectados`}
                                 </span>
                             )}
                         </div>
