@@ -90,6 +90,6 @@ Material de terceros (pictogramas de ARASAAC, tipografías OFL, librerías): [CR
 Por qué funciona así: [DECISIONES.md](DECISIONES.md). Cambios por versión: [CHANGELOG.md](CHANGELOG.md).
 Guía de uso: [GUIA_USUARIO.md](GUIA_USUARIO.md). Datos: [PRIVACIDAD.md](PRIVACIDAD.md).
 
-EDUmind® es marca registrada en España (OEPM). El código es libre; la marca y los logotipos no se ceden con él — ver [TRADEMARKS.md](TRADEMARKS.md).
+EDUmind® es marca registrada en España (OEPM). Puedes usar la app y compartirla gratis con su nombre y su logo, sin pedir permiso. Si publicas una versión modificada, ponle otro nombre y otro logo. Para usar la marca con fines comerciales, pide permiso: ver [TRADEMARKS.md](TRADEMARKS.md).
 
 Por **Luis Vilela Acuña** — maestro de Educación Física.
