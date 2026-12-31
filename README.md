@@ -34,7 +34,7 @@ Los nombres y los datos de las capturas son inventados.
 
 ## Antes de usarlo en clase
 
-**Mira todos los dibujos antes de proyectar.** El automático se equivoca a menudo cuando el paso tiene varias palabras: «Lavar las manos» sale bien, pero «Lavarse las manos» trae una persona haciendo gimnasia. Con palabras sueltas («Leer», «Dibujar») acierta más. Para cambiar uno, abre la tarea y entra en «Pictogramas».
+**Mira todos los dibujos antes de proyectar.** El automático acierta mejor con pasos cortos, como «Leer» o «Lavarse las manos». Si no encuentra nada que encaje, el paso se queda sin dibujo. Para poner o cambiar uno, abre la tarea y entra en «Pictogramas».
 
 Pon el tiempo en cada tarea si quieres que salga ya preparado en la pizarra.
 
@@ -76,7 +76,7 @@ Pasos es un proyecto personal, no un producto oficial de ninguna administración
 <details>
 <summary><b>Para quien programa</b></summary>
 
-Versión del código: 2.4.3 · [Cambios](CHANGELOG.md) · [Decisiones](DECISIONES.md) · [Privacidad](PRIVACIDAD.md) · [Créditos](CREDITS.md) · [Colaborar](CONTRIBUTING.md)
+Versión del código: 2.4.4 · [Cambios](CHANGELOG.md) · [Decisiones](DECISIONES.md) · [Privacidad](PRIVACIDAD.md) · [Créditos](CREDITS.md) · [Colaborar](CONTRIBUTING.md)
 
 Frontend React (Vite) y backend FastAPI. Sin cuenta, la app funciona entera sin backend.
 
