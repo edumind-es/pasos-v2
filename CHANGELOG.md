@@ -2,6 +2,29 @@
 
 Formato libre, en español, una entrada por versión publicada.
 
+## 2.4.4 — 2026-12-31
+
+Arreglos tras la revisión de la app para su escaparate en GitHub.
+
+- **Pictogramas automáticos más fiables**: ya no se coge el primer resultado de la
+  búsqueda amplia de ARASAAC («Beber agua» daba «prohibido beber durante el embarazo»).
+  Ahora se pregunta en cascada —la frase, la frase sin el «-se» reflexivo, la búsqueda
+  amplia eligiendo por coincidencia de palabras clave y la palabra principal—, con
+  cuatro consultas como máximo por término. Si nada coincide de verdad, el paso queda
+  sin pictograma y se elige a mano. Medido con 46 frases de rutinas: de 14 a 46
+  razonables.
+- **Privacidad dicha con claridad**: junto al interruptor «Pictogramas automáticos» se
+  avisa de que, mientras esté activado, el título de cada paso se envía a ARASAAC.
+  `PRIVACIDAD.md`, la guía y la ayuda dejan de decir que no se envía nada.
+- **El botón de ayuda** ya no tapa «Anterior» en «Presentar en secuencia» ni las tarjetas
+  de la primera columna.
+- **Contraste**: títulos de «Crear tablero desde Markdown» y de la ficha de tarea en modo
+  color; opción elegida de «Modo visual» y «Contraste» en tinta electrónica. Todo en AA.
+- **Crear desde Markdown**: una línea «# Título» da nombre al tablero y no cuenta como
+  paso; el contador anuncia los pasos que de verdad se crean.
+- **Guía**: la copia JSON se recupera pegándola en «Crear desde Markdown»; compartir con
+  el alumnado necesita cuenta Pro.
+
 ## 2.4.3 — 2026-10-15
 
 - **El hub de aula se guarda en el servidor** (cuenta Pro): áreas, franjas y horario se
